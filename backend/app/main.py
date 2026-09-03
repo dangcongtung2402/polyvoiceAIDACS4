@@ -34,7 +34,10 @@ app.add_middleware(
 
 for directory in (
     "videos",
+    "audio",
+    "uploads",
     "work",
+    "temp",
     "outputs",
     "subtitles",
     "thumbnails",

@@ -1,0 +1,92 @@
+name: polyvoice
+
+services:
+  db:
+    image: postgres:18
+    container_name: polyvoice-db
+    environment:
+      POSTGRES_DB: polyvoice
+      POSTGRES_USER: polyvoice_user
+      POSTGRES_PASSWORD: polyvoice_local
+    ports:
+      - "5433:5432"
+    volumes:
+      - polyvoice_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U polyvoice_user -d polyvoice"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - polyvoice-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: polyvoice-backend
+    env_file:
+      - .env.docker
+    environment:
+      DATABASE_URL: postgresql+psycopg://polyvoice_user:polyvoice_local@db:5432/polyvoice
+      CORS_ORIGINS: http://localhost:5173
+      STORAGE_ROOT: /app/storage
+      FFMPEG_PATH: ffmpeg
+      FFPROBE_PATH: ffprobe
+      FFMPEG_VIDEO_ENCODER: libx264
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/storage:/app/storage
+      - polyvoice_whisper_cache:/root/.cache/huggingface
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json,sys,urllib.request; data=json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/health')); sys.exit(0 if data.get('status') == 'ok' else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - polyvoice-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8000/api/v1
+    container_name: polyvoice-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - polyvoice-network
+
+volumes:
+  polyvoice_postgres_data:
+    name: polyvoice_postgres_data
+  polyvoice_whisper_cache:
+    name: polyvoice_whisper_cache
+
+networks:
+  polyvoice-network:
+    name: polyvoice-network
+    driver: bridge

@@ -1,8 +1,6 @@
-@"
 # Secrets
 .env
-*.env
-!.env.example
+.env.docker
 backend/.env
 frontend/.env
 
@@ -19,6 +17,9 @@ node_modules/
 frontend/node_modules/
 frontend/dist/
 
+# Docker/runtime caches
+.cache/
+
 # IDE
 .vscode/
 .idea/
@@ -26,7 +27,7 @@ frontend/dist/
 # Logs
 *.log
 
-# Runtime / generated media
+# Runtime / generated media (root storage layout)
 storage/videos/*
 storage/audio/*
 storage/subtitles/*
@@ -35,10 +36,21 @@ storage/temp/*
 storage/previews/*
 storage/thumbnails/*
 
-# Keep storage folders if using .gitkeep
+# Runtime / generated media (current backend storage layout)
+backend/storage/uploads/*
+backend/storage/work/*
+backend/storage/outputs/*
+backend/storage/previews/*
+backend/storage/videos/*
+backend/storage/audio/*
+backend/storage/subtitles/*
+backend/storage/temp/*
+backend/storage/thumbnails/*
+
+# Keep storage folders when a .gitkeep is present
 !storage/**/.gitkeep
+!backend/storage/**/.gitkeep
 
 # OS
 .DS_Store
 Thumbs.db
-"@ | Set-Content .gitignore
