@@ -1,0 +1,44 @@
+@"
+# Secrets
+.env
+*.env
+!.env.example
+backend/.env
+frontend/.env
+
+# Python
+__pycache__/
+*.py[cod]
+backend/venv/
+backend/.venv/
+venv/
+.venv/
+
+# Node
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Runtime / generated media
+storage/videos/*
+storage/audio/*
+storage/subtitles/*
+storage/outputs/*
+storage/temp/*
+storage/previews/*
+storage/thumbnails/*
+
+# Keep storage folders if using .gitkeep
+!storage/**/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db
+"@ | Set-Content .gitignore
