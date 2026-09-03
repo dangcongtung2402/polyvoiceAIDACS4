@@ -168,3 +168,30 @@ Frontend:
 
 
 http://localhost:5173
+
+
+
+
+
+
+
+
+
+
+git clone https://github.com/dangcongtung2402/polyvoiceAIDACS4.git
+cd polyvoiceAIDACS4
+Copy-Item .env.docker.example .env.docker
+Họ mở .env.docker và điền:
+AZURE_TRANSLATOR_KEY=key_thật
+AZURE_TRANSLATOR_REGION=region_thật
+AZURE_TRANSLATOR_ENDPOINT=https://api.cognitive.microsofttranslator.com
+
+AZURE_SPEECH_KEY=key_thật
+AZURE_SPEECH_REGION=region_thật
+
+WHISPER_MODEL=small
+WHISPER_DEVICE=cpu
+WHISPER_COMPUTE_TYPE=int8
+
+
+docker compose up --build -d
