@@ -29,7 +29,7 @@ $env:POLYVOICE_BACKEND_URL = 'http://127.0.0.1:8000'
 ## Tài nguyên
 
 - Icon từ [lucide-static 1.38.0](https://www.npmjs.com/package/lucide-static/v/1.38.0). Font và giấy phép trong [thư mục icons](src/main/resources/com/polyvoice/desktop/icons).
-- Ba ảnh minh họa được tạo bằng ImageGen tích hợp. [Banner thư viện](src/main/resources/com/polyvoice/desktop/images/library.png) · [Bàn gỗ](src/main/resources/com/polyvoice/desktop/images/desk.png) · [Thumbnail video mẫu](src/main/resources/com/polyvoice/desktop/images/video-thumbnails.png)
+- Ba ảnh minh họa được tạo bằng ImageGen tích hợp. [Banner thư viện](src/main/resources/com/polyvoice/desktop/features/dashboard/view/images/library.png) · [Bàn gỗ](src/main/resources/com/polyvoice/desktop/features/dashboard/view/images/desk.png) · [Thumbnail video mẫu](src/main/resources/com/polyvoice/desktop/features/dashboard/view/images/video-thumbnails.png)
 
 <details>
 <summary>Prompt ImageGen</summary>

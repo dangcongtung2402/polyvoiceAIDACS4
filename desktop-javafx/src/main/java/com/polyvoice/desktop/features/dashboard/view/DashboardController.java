@@ -1,8 +1,11 @@
-package com.polyvoice.desktop;
+package com.polyvoice.desktop.features.dashboard.view;
 
+import com.polyvoice.desktop.features.dashboard.model.DemoVideo;
+import com.polyvoice.desktop.features.dashboard.viewmodel.DashboardViewModel;
+import com.polyvoice.desktop.features.dashboard.viewmodel.DashboardViewModel.ConnectionState;
+import com.polyvoice.desktop.features.dashboard.viewmodel.DashboardViewModel.Page;
+import com.polyvoice.desktop.shared.ui.Lucide;
 import javafx.beans.binding.Bindings;
-import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.property.StringProperty;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -25,28 +28,15 @@ import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
 import java.io.File;
-import java.net.URI;
-import java.text.Normalizer;
-import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.regex.Pattern;
 
 public final class DashboardController {
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final PseudoClass READY = PseudoClass.getPseudoClass("ready");
     private static final PseudoClass DEGRADED = PseudoClass.getPseudoClass("degraded");
     private static final PseudoClass OFFLINE = PseudoClass.getPseudoClass("offline");
-    private static final Set<String> YOUTUBE_HOSTS = Set.of("youtube.com", "www.youtube.com",
-            "m.youtube.com", "music.youtube.com", "youtu.be");
-    private static final Pattern VIDEO_ID = Pattern.compile("[A-Za-z0-9_-]{6,64}");
-    private static final List<DemoVideo> VIDEOS = List.of(
-            new DemoVideo("Khám phá Phố cổ Hội An", "VI → EN", "04:28", "2 giờ trước", "hoi-an"),
-            new DemoVideo("Giới thiệu du lịch Việt Nam", "VI → JP", "07:15", "Hôm qua", "travel"),
-            new DemoVideo("Công nghệ AI trong giáo dục", "VI → EN", "03:40", "2 ngày trước", "education"));
 
     @FXML private StackPane brandMark;
     @FXML private StackPane searchIcon;
@@ -76,34 +66,12 @@ public final class DashboardController {
     @FXML private Label pageTitle;
     @FXML private VBox pageContent;
 
-    private final BackendHealthService health = new BackendHealthService();
-    private final StringProperty healthDetails = new SimpleStringProperty();
+    private final DashboardViewModel viewModel;
     private final Map<Page, Button> navigation = new EnumMap<>(Page.class);
-    private final StringProperty videoSelection = new SimpleStringProperty("Chưa chọn tệp video.");
-    private final StringProperty urlSelection = new SimpleStringProperty("Chưa lưu liên kết.");
-    private String backendUrl;
 
-    private enum Page {
-        DASHBOARD("Tổng quan", "layout-dashboard"),
-        CREATE("Tạo video", "clapperboard"),
-        LIBRARY("Thư viện video", "folder-kanban"),
-        ROOMS("Tham gia phòng", "users"),
-        TRANSLATION("Dịch đa ngôn ngữ", "languages"),
-        VOICE("Giọng nói AI", "mic"),
-        SUBTITLES("Phụ đề thông minh", "captions"),
-        PROCESSING("Xử lý và nâng cao", "sparkles"),
-        SETTINGS("Cài đặt", "settings");
-
-        private final String title;
-        private final String icon;
-
-        Page(String title, String icon) {
-            this.title = title;
-            this.icon = icon;
-        }
+    public DashboardController(DashboardViewModel viewModel) {
+        this.viewModel = viewModel;
     }
-
-    private record DemoVideo(String title, String languages, String duration, String age, String style) { }
 
     @FXML
     private void initialize() {
@@ -111,7 +79,7 @@ public final class DashboardController {
         searchIcon.getChildren().add(Lucide.icon("search", 17));
         iconButton(notificationsButton, "bell", "Thông báo", 18);
         iconButton(helpButton, "circle-help", "Trợ giúp", 18);
-        settingsButton.setGraphic(Lucide.icon(Page.SETTINGS.icon, 17));
+        settingsButton.setGraphic(Lucide.icon(Page.SETTINGS.icon(), 17));
         newVideoButton.setGraphic(Lucide.icon("play", 15));
         watchRoomButton.setGraphic(Lucide.icon("users", 17));
         upgradeButton.setGraphic(Lucide.icon("arrow-right", 14));
@@ -144,51 +112,31 @@ public final class DashboardController {
                 quickAction("cloud-upload", "Tải video lên", "MP4, MOV, AVI, MKV…", this::chooseVideo),
                 quickAction("mic", "Tạo giọng nói AI", "Chọn giọng và ngôn ngữ", () -> navigate(Page.VOICE)),
                 quickAction("link-2", "Nhập URL video", "Tạo video từ liên kết YouTube", this::showUrlForm));
-        VIDEOS.forEach(video -> recentVideos.getChildren().add(videoRow(video)));
+        viewModel.recentVideos().forEach(video -> recentVideos.getChildren().add(videoRow(video)));
+        viewModel.selectedPageProperty().addListener((observable, previous, current) -> selectNavigation(current));
+        var connection = viewModel.connectionProperty();
+        healthButton.textProperty().bind(Bindings.createStringBinding(() -> connection.get().title(), connection));
+        connection.addListener((observable, previous, current) -> renderConnection(current.state()));
         showDashboard();
     }
 
-    void attach(Scene scene, String address) {
+    public void attach(Scene scene) {
         scene.getAccelerators().put(new KeyCodeCombination(KeyCode.K, KeyCombination.SHORTCUT_DOWN), () -> {
             searchField.requestFocus();
             searchField.selectAll();
         });
-        health.setOnRunning(event -> showHealth("Đang kiểm tra backend…", "Đang kiểm tra kết nối với Python.", null));
-        health.setOnSucceeded(event -> {
-            BackendHealthService.Health result = health.getValue();
-            String details = "FastAPI đang chạy · PostgreSQL " + (result.database() ? "đã kết nối" : "lỗi")
-                    + " · FFmpeg " + (result.ffmpeg() ? "sẵn sàng" : "thiếu")
-                    + " · ffprobe " + (result.ffprobe() ? "sẵn sàng" : "thiếu");
-            showHealth(result.ready() ? "Backend sẵn sàng" : "Backend thiếu thành phần",
-                    details, result.ready() ? READY : DEGRADED);
-        });
-        health.setOnFailed(event -> showHealth("Mất kết nối backend",
-                "Kiểm tra địa chỉ và trạng thái của dịch vụ Python, sau đó thử lại.", OFFLINE));
-        refreshHealth(address);
     }
 
-    private void refreshHealth(String address) {
-        backendUrl = address.strip();
-        try {
-            health.check(backendUrl);
-        } catch (IllegalArgumentException invalid) {
-            health.cancel();
-            showHealth("Địa chỉ backend sai", "Nhập địa chỉ backend HTTP hoặc HTTPS hợp lệ.", OFFLINE);
-        }
-    }
-
-    private void showHealth(String title, String details, PseudoClass state) {
-        healthButton.setText(title);
-        healthButton.pseudoClassStateChanged(READY, state == READY);
-        healthButton.pseudoClassStateChanged(DEGRADED, state == DEGRADED);
-        healthButton.pseudoClassStateChanged(OFFLINE, state == OFFLINE);
-        healthDetails.set(details);
+    private void renderConnection(ConnectionState state) {
+        healthButton.pseudoClassStateChanged(READY, state == ConnectionState.READY);
+        healthButton.pseudoClassStateChanged(DEGRADED, state == ConnectionState.DEGRADED);
+        healthButton.pseudoClassStateChanged(OFFLINE, state == ConnectionState.OFFLINE);
     }
 
     private void addNav(VBox container, Page... pages) {
         for (Page page : pages) {
-            Button button = button(page.title, "nav-button", () -> navigate(page));
-            button.setGraphic(Lucide.icon(page.icon, 17));
+            Button button = button(page.title(), "nav-button", () -> navigate(page));
+            button.setGraphic(Lucide.icon(page.icon(), 17));
             button.setMaxWidth(Double.MAX_VALUE);
             navigation.put(page, button);
             container.getChildren().add(button);
@@ -211,7 +159,7 @@ public final class DashboardController {
 
     @FXML
     private void showDashboard() {
-        selectNavigation(Page.DASHBOARD);
+        viewModel.selectPage(Page.DASHBOARD);
         detailPage.setVisible(false);
         detailPage.setManaged(false);
         dashboard.setManaged(true);
@@ -220,7 +168,7 @@ public final class DashboardController {
     }
 
     private void showPage(Page selected, String title, Node... content) {
-        selectNavigation(selected);
+        viewModel.selectPage(selected);
         pageTitle.setText(title);
         pageContent.getChildren().setAll(content);
         dashboard.setVisible(false);
@@ -237,13 +185,13 @@ public final class DashboardController {
     @FXML
     private void showCreateVideo() {
         Label file = label("", "page-description");
-        file.textProperty().bind(videoSelection);
+        file.textProperty().bind(viewModel.videoSelectionProperty());
         Label url = label("", "page-description");
-        url.textProperty().bind(urlSelection);
+        url.textProperty().bind(viewModel.urlSelectionProperty());
         HBox actions = new HBox(10,
                 button("Chọn tệp video", "primary-button", this::chooseVideo),
                 button("Nhập URL video", "paper-button", this::showUrlForm));
-        showPage(Page.CREATE, Page.CREATE.title, actions, file, url,
+        showPage(Page.CREATE, Page.CREATE.title(), actions, file, url,
                 label("Tải lên và gửi tác vụ vào pipeline sẽ được tích hợp ở bước tiếp theo.", "page-note"));
     }
 
@@ -253,8 +201,7 @@ public final class DashboardController {
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Tệp video", "*.mp4", "*.mov", "*.mkv", "*.avi", "*.webm"));
         File file = chooser.showOpenDialog(searchField.getScene().getWindow());
         if (file != null) {
-            videoSelection.set("%s  ·  %.1f MB".formatted(file.getName(), file.length() / 1_000_000.0));
-            urlSelection.set("Chưa lưu liên kết.");
+            viewModel.selectVideo(file);
             showCreateVideo();
         }
     }
@@ -266,13 +213,10 @@ public final class DashboardController {
         input.setMaxWidth(520);
         Label validation = label("", "page-note");
         Button accept = button("Dùng liên kết", "primary-button", () -> {
-            String value = input.getText().strip();
-            if (!isYoutubeAddress(value)) {
+            if (!viewModel.selectUrl(input.getText())) {
                 validation.setText("Nhập liên kết video YouTube hợp lệ.");
                 return;
             }
-            urlSelection.set(value);
-            videoSelection.set("Chưa chọn tệp video.");
             showCreateVideo();
         });
         input.setOnAction(event -> accept.fire());
@@ -281,58 +225,17 @@ public final class DashboardController {
         input.requestFocus();
     }
 
-    private static boolean isYoutubeAddress(String value) {
-        if (value.length() > 2048) {
-            return false;
-        }
-        try {
-            URI uri = URI.create(value);
-            String scheme = uri.getScheme();
-            int port = uri.getPort();
-            if ((!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme))
-                    || uri.getHost() == null || uri.getUserInfo() != null
-                    || (port != -1 && port != 80 && port != 443)) {
-                return false;
-            }
-            String host = uri.getHost().toLowerCase(Locale.ROOT);
-            if (!YOUTUBE_HOSTS.contains(host)) {
-                return false;
-            }
-            String path = uri.getPath();
-            if (host.equals("youtu.be")) {
-                return path.startsWith("/") && VIDEO_ID.matcher(path.substring(1)).matches();
-            }
-            if (path.equals("/watch") && uri.getRawQuery() != null) {
-                List<String> ids = Arrays.stream(uri.getRawQuery().split("&"))
-                        .filter(parameter -> parameter.startsWith("v="))
-                        .map(parameter -> parameter.substring(2))
-                        .toList();
-                return ids.size() == 1 && VIDEO_ID.matcher(ids.get(0)).matches();
-            }
-            return path.matches("/(?:shorts|embed)/" + VIDEO_ID.pattern() + "/?");
-        } catch (IllegalArgumentException invalid) {
-            return false;
-        }
-    }
-
     @FXML private void search() { showLibrary(searchField.getText().strip()); }
     @FXML private void showLibrary() { showLibrary(""); }
 
     private void showLibrary(String query) {
         VBox results = new VBox(7);
         results.setMaxWidth(510);
-        String keyword = searchKey(query);
-        VIDEOS.stream().filter(video -> searchKey(video.title()).contains(keyword))
-                .map(this::videoRow).forEach(results.getChildren()::add);
+        viewModel.searchVideos(query).stream().map(this::videoRow).forEach(results.getChildren()::add);
         if (results.getChildren().isEmpty()) {
             results.getChildren().add(label("Không tìm thấy video mẫu phù hợp.", "page-description"));
         }
-        showPage(Page.LIBRARY, Page.LIBRARY.title, label("Video minh họa", "page-note"), results);
-    }
-
-    private static String searchKey(String text) {
-        return Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "").replace('đ', 'd');
+        showPage(Page.LIBRARY, Page.LIBRARY.title(), label("Video minh họa", "page-note"), results);
     }
 
     @FXML
@@ -342,18 +245,18 @@ public final class DashboardController {
     }
 
     private void showTool(Page page, String description) {
-        showPage(page, page.title, label(description, "page-description"),
+        showPage(page, page.title(), label(description, "page-description"),
                 button("Tạo video", "primary-button", this::showCreateVideo));
     }
 
     @FXML
     private void showSettings() {
-        TextField url = new TextField(backendUrl);
+        TextField url = new TextField(viewModel.backendUrl());
         url.setPromptText("http://127.0.0.1:8000");
         url.setAccessibleText("Địa chỉ backend Python");
         url.setMaxWidth(520);
-        Button check = button("Kiểm tra kết nối", "primary-button", () -> refreshHealth(url.getText()));
-        check.disableProperty().bind(health.runningProperty());
+        Button check = button("Kiểm tra kết nối", "primary-button", () -> viewModel.refreshHealth(url.getText()));
+        check.disableProperty().bind(viewModel.checkingConnectionProperty());
         url.setOnAction(event -> check.fire());
         showPage(Page.SETTINGS, "Cài đặt kết nối",
                 label("Địa chỉ backend Python", "page-description"), url, check, healthDetailsLabel());
@@ -379,7 +282,8 @@ public final class DashboardController {
 
     private Label healthDetailsLabel() {
         Label details = label("", "page-note");
-        details.textProperty().bind(healthDetails);
+        var connection = viewModel.connectionProperty();
+        details.textProperty().bind(Bindings.createStringBinding(() -> connection.get().details(), connection));
         return details;
     }
 

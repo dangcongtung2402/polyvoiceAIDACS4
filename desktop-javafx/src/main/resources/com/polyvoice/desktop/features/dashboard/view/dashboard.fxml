@@ -14,7 +14,7 @@
 <?import javafx.scene.text.TextFlow?>
 
 <BorderPane xmlns="http://javafx.com/javafx/17.0.10" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.polyvoice.desktop.DashboardController" stylesheets="@dashboard.css"
+            fx:controller="com.polyvoice.desktop.features.dashboard.view.DashboardController" stylesheets="@dashboard.css"
             styleClass="app">
     <top>
         <HBox styleClass="topbar" alignment="CENTER_LEFT" spacing="16">

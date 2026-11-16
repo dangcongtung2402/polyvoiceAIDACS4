@@ -1,4 +1,4 @@
-package com.polyvoice.desktop;
+package com.polyvoice.desktop.core.backend;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,7 +12,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
-final class BackendHealthService extends Service<BackendHealthService.Health> {
+public final class BackendHealthService extends Service<BackendHealthService.Health> {
     private static final String DEFAULT_BASE_URL = "http://127.0.0.1:8000";
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(3))
@@ -20,14 +20,14 @@ final class BackendHealthService extends Service<BackendHealthService.Health> {
     private final ObjectMapper json = new ObjectMapper();
     private URI endpoint;
 
-    record Health(boolean ready, boolean database, boolean ffmpeg, boolean ffprobe) { }
+    public record Health(boolean ready, boolean database, boolean ffmpeg, boolean ffprobe) { }
 
-    static String defaultBaseUrl() {
+    public static String defaultBaseUrl() {
         String configured = System.getenv("POLYVOICE_BACKEND_URL");
         return configured == null || configured.isBlank() ? DEFAULT_BASE_URL : configured;
     }
 
-    void check(String address) {
+    public void check(String address) {
         URI base = URI.create(address.strip());
         String scheme = base.getScheme();
         if ((!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))
