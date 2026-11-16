@@ -1,5 +1,7 @@
 # Báo cáo kiểm thử PolyVoice AI
 
+Kết quả lịch sử của phiên bản web. [Kiểm thử JavaFX và backend sau refactor](../09_Testing.md)
+
 Ngày cập nhật gần nhất: 04/10/2026. Môi trường: Windows, Node 24, Python 3.12 trong `backend/.venv`, FFmpeg/ffprobe. Tất cả kết quả dưới đây là kết quả đã chạy, không phải kỳ vọng.
 
 ## Kết quả tự động
@@ -62,11 +64,11 @@ Dữ liệu dưới đây thuộc giao thức gateway cũ ngày 02/10 và không
 
 Ảnh chứng cứ (local QA, không phải video dịch bởi AI):
 
-- [Dual subtitles](docs/screenshots/dual-subtitles.jpg)
-- [Host room](docs/screenshots/watch-room-host.jpg)
-- [Guest room](docs/screenshots/watch-room-guest.jpg)
-- [Viewport 390px](docs/screenshots/watch-room-mobile.jpg)
-- [Network probes](docs/screenshots/network-status.jpg)
+- [Dual subtitles](../screenshots/dual-subtitles.jpg)
+- [Host room](../screenshots/watch-room-host.jpg)
+- [Guest room](../screenshots/watch-room-guest.jpg)
+- [Viewport 390px](../screenshots/watch-room-mobile.jpg)
+- [Network probes](../screenshots/network-status.jpg)
 
 ## Nghiệm thu bên ngoài còn mở
 

@@ -1,5 +1,7 @@
 # YouTube / Video URL Input Implementation Plan
 
+Historical web-phase plan. [Current architecture](../architecture/03_System_Architecture.md)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add an authenticated YouTube URL input that safely acquires an authorized public video into PolyVoice AI's existing storage and then runs the exact same FFmpeg → faster-whisper → Azure Translator → Azure Speech → synchronization/mux pipeline used by uploaded files.

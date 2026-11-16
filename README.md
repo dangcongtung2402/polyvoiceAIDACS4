@@ -115,15 +115,15 @@ Chỉ một network replica; queue video nền chưa durable. Bản media phiên
 
 ```powershell
 cd backend
-.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider
+.venv/Scripts/python.exe -B -m pytest tests/ -q -p no:cacheprovider
 cd ../apps/desktop-javafx
 .\mvnw.cmd package
 ```
 
-Kết quả backend ngày 02/10/2026: 84 tests và 11 subtests pass, 3 live tests skip mặc định. Azure live smoke riêng có 3 test pass.
-
+- [Cấu trúc và ranh giới các module](docs/architecture/03_System_Architecture.md)
 - [Triển khai backend và gateway](docs/10_Deployment.md)
-- [Kiến trúc và API Python](docs/07_HTTPS_API.md)
+- [API Python](docs/07_HTTPS_API.md)
+- [Kiểm thử và kết quả refactor](docs/09_Testing.md)
 - [LAN client](apps/lan-client/README.md)
 
-Nhật ký Phase 0–12, hướng dẫn demo ba máy và báo cáo test cũ ghi lại các giai đoạn của phiên bản web.
+Các tài liệu lịch sử của bản web nằm trong [docs/plans](docs/plans/) và [docs/reports](docs/reports/).

@@ -1,6 +1,6 @@
 # Hướng dẫn demo PolyVoice AI — Phase 12
 
-Tài liệu lưu trữ cho bản web Phase 12. Xem [hướng dẫn chạy JavaFX](apps/desktop-javafx/README.md) và [triển khai backend](docs/10_Deployment.md) cho cấu hình hiện tại.
+Tài liệu lưu trữ cho bản web Phase 12. [Hướng dẫn chạy JavaFX](../../apps/desktop-javafx/README.md) · [Triển khai backend hiện tại](../10_Deployment.md)
 
 Phạm vi: mã và kịch bản đã chuẩn bị; rehearsal ba máy chưa được thực hiện. Xem TESTING_REPORT.md để phân biệt PASS local và gate ngoài môi trường.
 

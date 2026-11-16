@@ -1,5 +1,7 @@
 # PolyVoice AI Watch Room Implementation Plan
 
+Historical web-phase plan. [Current architecture](../architecture/03_System_Architecture.md)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Hoàn thiện mô-đun Watch Room trên dự án PolyVoice AI hiện có để nhiều người dùng đã đăng nhập xem cùng một video, đồng bộ Play/Pause/Seek, chat thời gian thực, chọn phụ đề cá nhân và xem danh sách người đang online.

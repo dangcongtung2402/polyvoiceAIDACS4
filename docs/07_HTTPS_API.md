@@ -1,6 +1,6 @@
 # 07 — HTTPS REST API and media security
 
-Existing /api/v1 endpoints are preserved. HTTP development: 5173 frontend / 8000 API. HTTPS overlay: 8443, with raw TCP TLS on 5000.
+The FastAPI server listens on port 8000. The optional HTTPS gateway uses port 8443, with TCP TLS on port 5000. Desktop health checks use `GET /api/health`.
 
 | Method | Route | Purpose |
 |---|---|---|
@@ -19,7 +19,8 @@ Existing /api/v1 endpoints are preserved. HTTP development: 5173 frontend / 8000
 | POST | /rooms, /rooms/join | Create with owned playable video / join by 6-character code (legacy 8-character codes remain joinable) |
 | GET | /rooms/{room_id}, /members, /messages, /video | Member-scoped metadata, online-capable membership, latest 50 messages and selected video |
 | POST | /rooms/{room_id}/leave | Idempotent explicit leave |
-| WS | /ws/rooms/{room_id} | Direct authenticated browser Watch Room socket |
+| WS | /ws/rooms/{room_id} | Direct authenticated Watch Room socket |
+| WS | /rooms/ws/{code} | Authenticated bridge to the TCP room hub |
 | POST | /network/ticket | Two-minute network-only ticket |
 | GET | /network/status | Active reachability and API transport probes |
 | GET / POST | /voices, /voices/preview | Existing Azure voice operations |

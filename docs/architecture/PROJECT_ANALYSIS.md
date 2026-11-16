@@ -1,5 +1,7 @@
 # PHASE 0 — PROJECT ANALYSIS
 
+This is the web-era baseline. [Current desktop and backend architecture](03_System_Architecture.md)
+
 ## 0. Executive summary
 
 PolyVoice AI is an existing full-stack web application for authenticated video upload, speech-to-text, subtitle generation, multilingual translation, text-to-speech dubbing, media synchronization, and result playback. The current system already provides most of the requested AI processing foundation. It should be extended, not rebuilt.

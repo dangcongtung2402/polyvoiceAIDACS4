@@ -25,7 +25,7 @@ Automatic correction is optional to preserve the working pipeline without LLM cr
 
 For URL sources, processing first acquires the selected video+audio file with bounded retries, timeouts, size and duration limits, validates it with ffprobe, and creates the original local track. From audio extraction onward it uses the same faster-whisper transcript and downstream translation/TTS/subtitle/mux code as uploads. YouTube captions are intentionally not used as the official transcript.
 
-Manual POST /ai/correct preserves recognized text and timestamps, writes corrected source subtitles, and invalidates the cached summary. Existing translated audio is not silently replaced. The UI offers /ai/regenerate to deliberately rebuild translations/subtitles/dubbing from the preserved corrected transcript without running STT again. Busy videos reject conflicting operations.
+Manual POST /ai/correct preserves recognized text and timestamps, writes corrected source subtitles, and invalidates the cached summary. POST /ai/regenerate rebuilds translations, subtitles and dubbed media from the saved corrected transcript. Busy videos reject conflicting operations.
 
 LLM requests use a configurable OpenAI-compatible chat-completions JSON endpoint. Output is validated by the application: correction returns every ID exactly once; summaries require typed fields; Q&A citations must belong to the supplied context. Invalid provider data becomes an explicit error. Timestamp validation prevents malformed subtitle files.
 

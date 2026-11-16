@@ -1,5 +1,7 @@
 # Nhật ký Phase 0–12 — PolyVoice AI
 
+Nhật ký lịch sử của phiên bản web. [Kiến trúc hiện tại](../architecture/03_System_Architecture.md)
+
 Cập nhật: 02/10/2026. Theo yêu cầu mới, triển khai liên tục tất cả phase và ghi kết quả tại đây, không dừng để xin xác nhận sau mỗi phase.
 
 **Kết luận:** Đã triển khai phạm vi mã nguồn/tài liệu của Phase 0–12. Kiểm thử cục bộ đã qua; nghiệm thu triển khai thực tế chưa hoàn tất. “Hoàn tất triển khai” không có nghĩa mọi kiểm tra trên ba máy, Docker hoặc LLM thật đã PASS. Xem [TESTING_REPORT.md](TESTING_REPORT.md) và [DEMO_GUIDE.md](DEMO_GUIDE.md).

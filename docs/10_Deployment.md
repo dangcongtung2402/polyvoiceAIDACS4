@@ -17,7 +17,7 @@ For native execution, install Python 3.12+, FFmpeg/ffprobe and PostgreSQL. Node 
 
 ## HTTPS + TCP TLS demo
 
-Install a trusted certificate or generate a demo certificate with SANs for the LAN IP, localhost and network (the Compose DNS name). See DEMO_GUIDE.md for an exact OpenSSL command. Place polyvoice.crt and polyvoice.key in deploy/certs/; do not commit either.
+Use a trusted certificate or generate a demo certificate with SANs for the LAN IP, localhost and `network`, the Compose DNS name. Place `polyvoice.crt` and `polyvoice.key` in the locally ignored `deploy/certs/`. [OpenSSL example](reports/DEMO_GUIDE.md#3-https-và-tcp-tls)
 
 ```powershell
 docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.https.yml up --build -d

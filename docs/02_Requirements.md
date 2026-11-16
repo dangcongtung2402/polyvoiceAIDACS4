@@ -15,10 +15,10 @@
 
 - Additive Alembic migrations and backward-compatible APIs.
 - Length-bounded/versioned messages, validated JSON, authentication, cleanup, and logs.
-- Responsive browser UI; raw sockets stay outside the browser.
+- Responsive JavaFX Dashboard. The LAN client uses the dedicated TCP/UDP transport.
 - Secrets and certificate private keys remain outside Git.
 - Provider/network failures return explicit errors and preserve completed artifacts.
 
 ## Acceptance constraints
 
-Local automated tests do not replace a real three-PC LAN test, TLS trust check, or live Azure/LLM verification. These remain release gates in `TESTING_REPORT.md`.
+Release acceptance includes a three-PC LAN rehearsal, TLS trust, and live provider verification. [Historical testing report](reports/TESTING_REPORT.md)

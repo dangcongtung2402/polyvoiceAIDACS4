@@ -4,7 +4,7 @@ PolyVoice AI is a client-server system that accepts local uploads or authorized 
 
 ```mermaid
 flowchart LR
-  Web[React web client] -->|HTTPS / WebSocket| API[FastAPI]
+  Desktop[JavaFX desktop] -->|Health check| API[FastAPI]
   LAN[Dedicated LAN client] -->|Raw TCP| Net[Network service]
   LAN -.->|UDP discovery/sync| Net
   API <-->|Gateway to the same TCP hub / TLS| Net
@@ -15,6 +15,8 @@ flowchart LR
 ```
 
 Primary actors are registered users, room hosts, room members, and the system operator. Existing video behavior remains the core; AI assistant and network capabilities are additive.
+
+The JavaFX application currently ships the Dashboard and health check. The use cases below describe the capabilities of the backend and LAN protocols. [System architecture](architecture/03_System_Architecture.md)
 
 ## Use cases
 

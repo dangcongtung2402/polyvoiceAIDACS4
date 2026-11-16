@@ -1,5 +1,7 @@
 # PolyVoice All Phases Implementation Plan
 
+Historical web-phase plan. [Current architecture](../architecture/03_System_Architecture.md)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Extend the existing PolyVoice application with stable dual-subtitle playback, transcript-grounded AI assistance, real TCP/UDP networking, synchronized watch rooms, chat, security, testing, documentation, and a reproducible demo without replacing working functionality.
