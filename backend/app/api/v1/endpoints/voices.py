@@ -9,6 +9,7 @@ from app.schemas.voice import (
     VoiceResponse,
 )
 from app.services.tts import TTSService, VoiceService
+from app.utils.file_utils import media_url
 
 
 router = APIRouter(prefix="/voices", tags=["voices"])
@@ -35,5 +36,5 @@ async def preview_voice(
     )
     return VoicePreviewResponse(
         voice_id=request.voice_id,
-        preview_url=f"/media/previews/{path.name}",
+        preview_url=media_url(path),
     )

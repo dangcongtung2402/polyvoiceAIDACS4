@@ -1,9 +1,13 @@
 import asyncio
+import io
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+
+from faster_whisper.audio import decode_audio
 
 from app.services.speech import TranscriptionService
 from app.services.speech.transcription_service import get_whisper_model
@@ -22,6 +26,22 @@ class CopyingSubtitleConverter:
 class WhisperAndSubtitleTests(unittest.TestCase):
     def tearDown(self):
         get_whisper_model.cache_clear()
+
+    def test_installed_whisper_decoder_reads_pcm_wav_without_metadata_api_error(self):
+        # Exercise the real dependency boundary; model mocks bypass audio decoding.
+        audio = io.BytesIO()
+        with wave.open(audio, "wb") as output:
+            output.setnchannels(1)
+            output.setsampwidth(2)
+            output.setframerate(16000)
+            output.writeframes(b"\x00\x20" * 16000)
+        audio.seek(0)
+
+        samples = decode_audio(audio, sampling_rate=16000)
+
+        self.assertEqual(samples.shape, (16000,))
+        self.assertEqual(str(samples.dtype), "float32")
+        self.assertTrue((samples == 0.25).all())
 
     def test_whisper_model_is_loaded_once_and_reused(self):
         class FakeModel:

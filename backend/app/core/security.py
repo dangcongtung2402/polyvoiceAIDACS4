@@ -42,11 +42,20 @@ def verify_password(password: str, encoded: str) -> bool:
         return False
 
 
-def create_access_token(user_id: uuid.UUID, secret_key: str, expires_seconds: int) -> str:
+def _create_token(
+    user_id: uuid.UUID,
+    secret_key: str,
+    expires_seconds: int,
+    scope: str,
+) -> str:
     header = _b64encode(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
     payload = _b64encode(
         json.dumps(
-            {"sub": str(user_id), "exp": int(time.time()) + expires_seconds},
+            {
+                "sub": str(user_id),
+                "exp": int(time.time()) + expires_seconds,
+                "scope": scope,
+            },
             separators=(",", ":"),
         ).encode()
     )
@@ -56,9 +65,20 @@ def create_access_token(user_id: uuid.UUID, secret_key: str, expires_seconds: in
     return f"{header}.{payload}.{signature}"
 
 
-def decode_access_token(token: str, secret_key: str) -> uuid.UUID:
+def create_access_token(user_id: uuid.UUID, secret_key: str, expires_seconds: int) -> str:
+    return _create_token(user_id, secret_key, expires_seconds, "access")
+
+
+def create_network_ticket(user_id: uuid.UUID, secret_key: str, expires_seconds: int) -> str:
+    return _create_token(user_id, secret_key, expires_seconds, "network")
+
+
+def _decode_token(token: str, secret_key: str, expected_scope: str) -> uuid.UUID:
     try:
         header, payload, signature = token.split(".")
+        header_value = json.loads(_b64decode(header))
+        if header_value != {"alg": "HS256", "typ": "JWT"}:
+            raise ValueError("Invalid header")
         expected = _b64encode(
             hmac.new(
                 secret_key.encode(), f"{header}.{payload}".encode(), hashlib.sha256
@@ -67,8 +87,18 @@ def decode_access_token(token: str, secret_key: str) -> uuid.UUID:
         if not hmac.compare_digest(signature, expected):
             raise ValueError("Invalid signature")
         claims = json.loads(_b64decode(payload))
-        if int(claims["exp"]) < int(time.time()):
+        if int(claims["exp"]) <= int(time.time()):
             raise ValueError("Expired token")
+        if claims.get("scope", "access") != expected_scope:
+            raise ValueError("Invalid token scope")
         return uuid.UUID(claims["sub"])
     except (KeyError, ValueError, TypeError, json.JSONDecodeError) as error:
         raise ValueError("Invalid or expired access token") from error
+
+
+def decode_access_token(token: str, secret_key: str) -> uuid.UUID:
+    return _decode_token(token, secret_key, "access")
+
+
+def decode_network_ticket(token: str, secret_key: str) -> uuid.UUID:
+    return _decode_token(token, secret_key, "network")

@@ -21,7 +21,13 @@ from app.services.subtitle_service import SubtitleService
 from app.services.translation import AzureTranslatorProvider, TranslationService
 from app.services.tts import AzureSpeechProvider, TTSService, VoiceService
 from app.services.video_service import VideoService
+from app.services.video_source import (
+    UploadSourceProvider,
+    VideoSourceService,
+    YouTubeSourceProvider,
+)
 from app.services.auth_service import AuthService
+from app.ai import AIService, OpenAICompatibleProvider
 
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -125,12 +131,18 @@ def get_dubbing_pipeline_service() -> DubbingPipelineService:
         transcription=get_transcription_service(),
         subtitles=get_subtitle_service(),
         targets=get_target_processing_service(),
+        correction=get_ai_service() if settings.SUBTITLE_CORRECTION_ENABLED else None,
     )
 
 
 @lru_cache
 def get_processing_service() -> ProcessingService:
-    return ProcessingService(get_dubbing_pipeline_service(), settings)
+    return ProcessingService(
+        get_dubbing_pipeline_service(),
+        settings,
+        source_service=get_video_source_service(),
+        video_service=get_video_service(),
+    )
 
 
 @lru_cache
@@ -141,3 +153,16 @@ def get_video_service() -> VideoService:
         ffmpeg=get_ffmpeg_service(),
         voices=get_voice_service(),
     )
+
+
+@lru_cache
+def get_video_source_service() -> VideoSourceService:
+    return VideoSourceService(
+        YouTubeSourceProvider(settings),
+        UploadSourceProvider(get_file_service()),
+    )
+
+
+@lru_cache
+def get_ai_service() -> AIService:
+    return AIService(OpenAICompatibleProvider(settings), max_context_chars=settings.LLM_CONTEXT_CHARS)

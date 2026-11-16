@@ -23,6 +23,8 @@ class VideoCreatedResponse(BaseModel):
     duration_seconds: float
     file_size: int
     thumbnail_url: str | None
+    source_type: str
+    source_platform: str | None
     targets: list[VideoTargetResponse]
 
 
@@ -35,6 +37,8 @@ class VideoListItemResponse(BaseModel):
     duration_seconds: float
     file_size: int
     thumbnail_url: str | None
+    source_type: str
+    source_platform: str | None
     original_video_url: str
     overall_progress: int
     current_step: str | None
@@ -67,7 +71,7 @@ class ProcessingStepResponse(BaseModel):
     key: str
     title: str
     status: str
-    progress: int
+    progress: int | None
 
 
 class LanguageProcessingResponse(BaseModel):
@@ -85,6 +89,8 @@ class ProcessingStatusResponse(BaseModel):
     source_language: str
     detected_language: str | None
     duration_seconds: float
+    source_type: str
+    source_platform: str | None
     status: str
     overall_progress: int
     current_step: str | None
@@ -92,6 +98,7 @@ class ProcessingStatusResponse(BaseModel):
     updated_at: datetime
     common_steps: list[ProcessingStepResponse]
     languages: list[LanguageProcessingResponse]
+    can_resume: bool = False
 
 
 class AudioTrackResponse(BaseModel):
@@ -119,6 +126,8 @@ class VideoResultResponse(BaseModel):
     width: int | None
     height: int | None
     thumbnail_url: str | None
+    source_type: str
+    source_platform: str | None
     created_at: datetime
     audio_tracks: list[AudioTrackResponse]
     subtitle_tracks: list[SubtitleTrackResponse]

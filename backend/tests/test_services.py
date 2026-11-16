@@ -195,7 +195,7 @@ class TranslationServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(result), 75)
         self.assertEqual(result[0], "de:segment 0")
         self.assertEqual(result[-1], "de:segment 74")
-        self.assertEqual(client.calls, 2)
+        self.assertEqual(client.calls, 1)
 
     async def test_unconfigured_azure_translator_does_not_fake_a_result(self):
         test_settings = Settings(
@@ -256,6 +256,49 @@ class TTSServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(calls, 3)
         self.assertEqual(voices[0].id, "en-US-TestNeural")
         self.assertEqual(voices[0].display_name, "Test Voice")
+
+    async def test_azure_synthesizer_is_reused_and_audio_is_saved(self):
+        import azure.cognitiveservices.speech as speechsdk
+
+        class PendingAudio:
+            def get(self):
+                return SimpleNamespace(
+                    reason=speechsdk.ResultReason.SynthesizingAudioCompleted,
+                    audio_data=b"generated-audio",
+                )
+
+        synthesizer = SimpleNamespace(
+            speak_ssml_async=lambda _ssml: PendingAudio()
+        )
+        test_settings = Settings(
+            _env_file=None,
+            AZURE_SPEECH_KEY="test-key",
+            AZURE_SPEECH_REGION="test-region",
+        )
+        provider = AzureSpeechProvider(test_settings)
+
+        with tempfile.TemporaryDirectory() as temporary_directory, patch(
+            "app.services.tts.azure_speech_provider.speechsdk.SpeechSynthesizer",
+            return_value=synthesizer,
+        ) as synthesizer_factory:
+            first_path = Path(temporary_directory) / "first.wav"
+            second_path = Path(temporary_directory) / "second.wav"
+            await provider.synthesize(
+                text="First",
+                voice_id="en-US-TestNeural",
+                locale="en-US",
+                output_path=first_path,
+            )
+            await provider.synthesize(
+                text="Second",
+                voice_id="en-US-TestNeural",
+                locale="en-US",
+                output_path=second_path,
+            )
+
+            self.assertEqual(synthesizer_factory.call_count, 1)
+            self.assertEqual(first_path.read_bytes(), b"generated-audio")
+            self.assertEqual(second_path.read_bytes(), b"generated-audio")
 
     async def test_recommended_voice_falls_back_to_live_language_voice(self):
         provider = FakeTTSProvider()

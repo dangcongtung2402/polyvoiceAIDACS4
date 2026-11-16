@@ -2,7 +2,6 @@
 .env
 .env.docker
 backend/.env
-frontend/.env
 
 # Python
 __pycache__/
@@ -14,8 +13,6 @@ venv/
 
 # Node
 node_modules/
-frontend/node_modules/
-frontend/dist/
 
 # Docker/runtime caches
 .cache/
@@ -46,6 +43,7 @@ backend/storage/audio/*
 backend/storage/subtitles/*
 backend/storage/temp/*
 backend/storage/thumbnails/*
+backend/storage/browser-fixture-*/
 
 # Keep storage folders when a .gitkeep is present
 !storage/**/.gitkeep
@@ -54,3 +52,7 @@ backend/storage/thumbnails/*
 # OS
 .DS_Store
 Thumbs.db
+
+# Locally generated TLS material
+deploy/certs/*
+!deploy/certs/.gitkeep

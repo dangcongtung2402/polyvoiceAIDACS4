@@ -26,8 +26,11 @@ def _is_transient_azure_error(error: Exception) -> bool:
 
 
 class AzureTranslatorProvider(TranslationProvider):
-    _MAX_BATCH_ITEMS = 50
-    _MAX_BATCH_CHARACTERS = 20_000
+    # Keep a safety margin below Azure Translator's 1,000 item / 50,000
+    # character request limits while allowing a typical video to translate
+    # all of its segments in one network round trip.
+    _MAX_BATCH_ITEMS = 500
+    _MAX_BATCH_CHARACTERS = 45_000
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
@@ -44,6 +47,9 @@ class AzureTranslatorProvider(TranslationProvider):
         if self._client is None:
             self._client = TextTranslationClient(
                 endpoint=self._settings.AZURE_TRANSLATOR_ENDPOINT,
+                # requirements pins SDK 1.0.1, whose public client selects v3.
+                # That release cannot accept api_version explicitly (duplicate
+                # constructor argument upstream). Wire tests guard the version.
                 credential=AzureKeyCredential(
                     self._settings.AZURE_TRANSLATOR_KEY
                 ),
@@ -104,6 +110,11 @@ class AzureTranslatorProvider(TranslationProvider):
                     body=batch_texts,
                     from_language=source_language,
                     to_language=[target_language],
+                    # One retry owner: SDK retries otherwise multiply the outer
+                    # retry budget for 503/timeouts and can stall the pipeline.
+                    retry_total=0,
+                    connection_timeout=self._settings.AZURE_TRANSLATOR_CONNECTION_TIMEOUT_SECONDS,
+                    read_timeout=self._settings.AZURE_TRANSLATOR_READ_TIMEOUT_SECONDS,
                 )
                 if not result or len(result) != len(batch):
                     raise TranslationProviderError(
@@ -131,8 +142,10 @@ class AzureTranslatorProvider(TranslationProvider):
             except TranslationProviderError:
                 raise
             except AzureError as error:
+                status = getattr(error, 'status_code', None)
+                status_label = f" HTTP {status}" if status is not None else ""
                 raise TranslationProviderError(
-                    f"Azure Translator request failed: {error}"
+                    f"Azure Translator{status_label} request failed: {str(error)[:1000]}"
                 ) from error
 
             for (original_index, _), translated_text in zip(

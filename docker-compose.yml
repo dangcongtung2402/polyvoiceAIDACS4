@@ -7,9 +7,9 @@ services:
     environment:
       POSTGRES_DB: polyvoice
       POSTGRES_USER: polyvoice_user
-      POSTGRES_PASSWORD: polyvoice_local
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the Compose env file}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - polyvoice_postgres_data:/var/lib/postgresql
     healthcheck:
@@ -30,12 +30,13 @@ services:
     env_file:
       - .env.docker
     environment:
-      DATABASE_URL: postgresql+psycopg://polyvoice_user:polyvoice_local@db:5432/polyvoice
-      CORS_ORIGINS: http://localhost:5173
+      DATABASE_URL: postgresql+psycopg://polyvoice_user:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/polyvoice
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
       STORAGE_ROOT: /app/storage
       FFMPEG_PATH: ffmpeg
       FFPROBE_PATH: ffprobe
       FFMPEG_VIDEO_ENCODER: libx264
+      NETWORK_STATUS_HOST: network
     ports:
       - "8000:8000"
     volumes:
@@ -58,24 +59,27 @@ services:
     networks:
       - polyvoice-network
 
-  frontend:
+  network:
     build:
-      context: ./frontend
+      context: ./backend
       dockerfile: Dockerfile
-      args:
-        VITE_API_BASE_URL: http://localhost:8000/api/v1
-    container_name: polyvoice-frontend
+    container_name: polyvoice-network
+    entrypoint: ["python", "network_server.py"]
+    env_file:
+      - .env.docker
+    environment:
+      DATABASE_URL: postgresql+psycopg://polyvoice_user:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/polyvoice
+      NETWORK_HOST: 0.0.0.0
+      NETWORK_TCP_PORT: 5000
+      NETWORK_DISCOVERY_PORT: 5001
+      NETWORK_SYNC_PORT: 5002
     ports:
-      - "5173:80"
+      - "5000:5000/tcp"
+      - "5001:5001/udp"
+      - "5002:5002/udp"
     depends_on:
       backend:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 10s
     restart: unless-stopped
     networks:
       - polyvoice-network

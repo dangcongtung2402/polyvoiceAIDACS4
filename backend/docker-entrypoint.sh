@@ -1,4 +1,5 @@
 #!/bin/sh
+# This file must use LF line endings because it runs inside Linux containers.
 set -eu
 
 echo "Waiting for PostgreSQL..."
@@ -14,6 +15,11 @@ done
 
 echo "PostgreSQL is ready. Applying Alembic migrations..."
 alembic upgrade head
+
+if [ "$#" -gt 0 ]; then
+    echo "Starting custom PolyVoice service: $*"
+    exec "$@"
+fi
 
 echo "Starting PolyVoice API..."
 exec uvicorn app.main:app --host 0.0.0.0 --port 8000

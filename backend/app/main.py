@@ -3,7 +3,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
+from app.services.media_access import SignedMediaFiles
 from sqlalchemy import text
 
 from app.api.v1.router import api_router
@@ -47,7 +47,7 @@ for directory in (
 
 app.mount(
     "/media",
-    StaticFiles(directory=settings.STORAGE_ROOT),
+    SignedMediaFiles(directory=settings.STORAGE_ROOT),
     name="media",
 )
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)

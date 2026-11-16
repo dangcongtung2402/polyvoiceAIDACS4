@@ -1,7 +1,16 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import BigInteger, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -9,6 +18,12 @@ from app.db.base import Base
 
 class Video(Base):
     __tablename__ = "videos"
+    __table_args__ = (
+        CheckConstraint(
+            "source_type IN ('upload', 'youtube', 'url')",
+            name="ck_videos_source_type",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -17,6 +32,11 @@ class Video(Base):
     title: Mapped[str] = mapped_column(String(255))
     original_filename: Mapped[str] = mapped_column(String(255))
     source_path: Mapped[str] = mapped_column(Text)
+    source_type: Mapped[str] = mapped_column(
+        String(16), default="upload", server_default="upload"
+    )
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_platform: Mapped[str | None] = mapped_column(String(64), nullable=True)
     source_language: Mapped[str] = mapped_column(String(16), default="auto")
     detected_language: Mapped[str | None] = mapped_column(String(16), nullable=True)
     duration_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)

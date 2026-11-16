@@ -1,4 +1,5 @@
 import asyncio
+import uuid
 from pathlib import Path
 
 from sqlalchemy import delete
@@ -81,30 +82,33 @@ class TargetProcessingService:
         output_directory: Path,
         subtitle_directory: Path,
     ) -> None:
-        db.execute(
-            delete(TranslatedSegment).where(
-                TranslatedSegment.target_language_id == target.id
-            )
-        )
-        db.execute(
-            delete(AudioTrack).where(AudioTrack.target_language_id == target.id)
-        )
-        db.execute(
-            delete(SubtitleTrack).where(SubtitleTrack.target_language_id == target.id)
-        )
-        db.commit()
+        # Versioned public paths keep already-issued media URLs valid. Never
+        # mutate the previous result until every replacement has been validated.
+        version = uuid.uuid4().hex
+        staged_output = output_directory / version
+        staged_subtitle = subtitle_directory / version
+        try:
+            await self._process_staged(db=db, video=video, target=target,
+                transcript_segments=transcript_segments, source_language=source_language,
+                work_directory=work_directory, output_directory=staged_output,
+                subtitle_directory=staged_subtitle)
+        except BaseException:
+            db.rollback()
+            remove_storage_tree(staged_output, self._settings.STORAGE_ROOT)
+            remove_storage_tree(staged_subtitle, self._settings.STORAGE_ROOT)
+            raise
+
+    async def _process_staged(self, *, db, video, target, transcript_segments,
+                              source_language, work_directory, output_directory,
+                              subtitle_directory) -> None:
+        output_directory.mkdir(parents=True, exist_ok=True)
 
         target_work = work_directory / target.target_language
         remove_storage_tree(target_work, self._settings.STORAGE_ROOT)
-        for stale_output in (
-            output_directory / f"{target.target_language}.wav",
-            output_directory / f"{target.target_language}.mp4",
-        ):
-            stale_output.unlink(missing_ok=True)
 
         self._set_progress(db, video, target, 5, "Đang dịch từng đoạn")
         translated_texts = await self._translation.translate_batch(
-            texts=[transcript.text for transcript in transcript_segments],
+            texts=[transcript.corrected_text or transcript.text for transcript in transcript_segments],
             source_language=source_language,
             target_language=target.target_language,
         )
@@ -120,7 +124,6 @@ class TargetProcessingService:
                 end_time=transcript.end_time,
                 translated_text=translated_text,
             )
-            db.add(translation)
             translated_models.append(translation)
         self._set_progress(
             db,
@@ -130,6 +133,7 @@ class TargetProcessingService:
             f"Đã dịch {len(translated_models)} đoạn",
         )
 
+        staged_subtitle_track = None
         if target.generate_subtitle:
             self._set_progress(db, video, target, 35, "Đang tạo phụ đề")
             subtitle_files = await self._subtitles.generate(
@@ -144,8 +148,7 @@ class TargetProcessingService:
                 language_code=target.target_language,
                 output_directory=subtitle_directory,
             )
-            db.add(
-                SubtitleTrack(
+            staged_subtitle_track = SubtitleTrack(
                     video_id=video.id,
                     target_language_id=target.id,
                     language_code=target.target_language,
@@ -153,9 +156,7 @@ class TargetProcessingService:
                     srt_path=str(subtitle_files.srt_path),
                     vtt_path=str(subtitle_files.vtt_path),
                     status="ready",
-                )
             )
-            db.commit()
 
         self._set_progress(db, video, target, 45, "Đang tạo giọng thuyết minh")
         target_work.mkdir(parents=True, exist_ok=True)
@@ -177,7 +178,9 @@ class TargetProcessingService:
                 )
                 target_duration = end_time - start_time
                 actual_duration = await self._ffmpeg.duration(segment_path)
-                if target_duration > 0 and actual_duration > target_duration:
+                # The synchronizer already time-fits overruns up to 20% locally.
+                # Only a larger overrun needs another billed provider request.
+                if target_duration > 0 and actual_duration > target_duration * 1.2:
                     extra_rate = round(
                         (actual_duration / target_duration - 1.0) * 100
                     )
@@ -192,6 +195,7 @@ class TargetProcessingService:
                             output_path=segment_path,
                             rate=adjusted_rate,
                         )
+                        actual_duration = await self._ffmpeg.duration(segment_path)
             return (
                 index,
                 segment_path,
@@ -199,6 +203,7 @@ class TargetProcessingService:
                     audio_path=segment_path,
                     start_time=start_time,
                     end_time=end_time,
+                    actual_duration=actual_duration,
                 )
             )
 
@@ -222,7 +227,10 @@ class TargetProcessingService:
                 audio_by_index[index] = audio_segment
                 completed += 1
                 next_progress = 45 + round(completed / len(tasks) * 30)
-                if next_progress > target.progress:
+                if (
+                    next_progress >= target.progress + 2
+                    or completed == len(tasks)
+                ):
                     self._set_progress(
                         db,
                         video,
@@ -272,6 +280,12 @@ class TargetProcessingService:
             require_video=True,
             require_audio=True,
         )
+        # One database transaction swaps all rows only after FFmpeg validation.
+        for model in (TranslatedSegment, AudioTrack, SubtitleTrack):
+            db.execute(delete(model).where(model.target_language_id == target.id))
+        db.add_all(translated_models)
+        if staged_subtitle_track is not None:
+            db.add(staged_subtitle_track)
         target.dubbed_audio_path = str(dubbed_audio)
         target.output_video_path = str(output_video)
         db.add(

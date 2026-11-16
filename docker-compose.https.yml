@@ -1,0 +1,29 @@
+services:
+  backend:
+    environment:
+      NETWORK_TLS_ENABLED: "true"
+      NETWORK_TLS_CA_FILE: /app/certs/polyvoice.crt
+      NETWORK_TLS_SERVER_NAME: ${NETWORK_TLS_SERVER_NAME:-network}
+    volumes:
+      - ./deploy/certs:/app/certs:ro
+  network:
+    environment:
+      NETWORK_TLS_ENABLED: "true"
+      NETWORK_TLS_CERT_FILE: /app/certs/polyvoice.crt
+      NETWORK_TLS_KEY_FILE: /app/certs/polyvoice.key
+    volumes:
+      - ./deploy/certs:/app/certs:ro
+  gateway:
+    image: nginx:alpine
+    container_name: polyvoice-gateway
+    ports:
+      - "8443:443"
+    volumes:
+      - ./deploy/nginx/https.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - polyvoice-network

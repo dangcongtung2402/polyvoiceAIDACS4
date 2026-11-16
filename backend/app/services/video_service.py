@@ -23,6 +23,7 @@ from app.schemas.video import (
 from app.services.media import FFmpegService, FileService
 from app.services.tts import VoiceService
 from app.services.tts.base import Voice
+from app.services.video_source import AcquiredMedia, SourceMetadata
 from app.utils.file_utils import media_url
 from app.utils.storage_utils import remove_storage_tree, storage_tree_size
 
@@ -104,6 +105,8 @@ class VideoService:
                 title=normalized_title,
                 original_filename=upload.filename or "video",
                 source_path=str(saved.path),
+                source_type="upload",
+                source_platform="Tệp tải lên",
                 source_language=normalized_source,
                 duration_seconds=metadata.duration_seconds,
                 file_size=saved.size,
@@ -169,6 +172,152 @@ class VideoService:
             )
             raise
 
+    @staticmethod
+    def _validate_request(
+        title: str,
+        source_language: str,
+        targets: list[TargetLanguageRequest],
+    ) -> tuple[str, str]:
+        normalized_title = title.strip()
+        if not normalized_title:
+            raise ValueError("Video title is required")
+        normalized_source = normalize_language(source_language, allow_auto=True)
+        if normalized_source != "auto" and any(
+            target.language_code == normalized_source for target in targets
+        ):
+            raise ValueError("Target language must differ from source language")
+        return normalized_title, normalized_source
+
+    async def register_url_video(
+        self,
+        *,
+        db: Session,
+        metadata: SourceMetadata,
+        title: str,
+        source_language: str,
+        targets: list[TargetLanguageRequest],
+        user: User,
+    ) -> Video:
+        normalized_title, normalized_source = self._validate_request(
+            title, source_language, targets
+        )
+        resolved_targets: list[tuple[TargetLanguageRequest, Voice]] = []
+        for target in targets:
+            voice = await self._voices.resolve_voice(
+                target.language_code,
+                target.voice_id,
+            )
+            resolved_targets.append((target, voice))
+
+        video = Video(
+            id=uuid.uuid4(),
+            user_id=user.id,
+            title=normalized_title,
+            original_filename=f"youtube-{metadata.provider_id}",
+            source_path="",
+            source_type=metadata.source_type,
+            source_url=metadata.canonical_url,
+            source_platform=metadata.source_platform,
+            source_language=normalized_source,
+            duration_seconds=metadata.duration_seconds,
+            file_size=metadata.filesize_approx or 0,
+            status="pending",
+            overall_progress=0,
+            current_step="Sẵn sàng lấy nguồn video",
+        )
+        for target, voice in resolved_targets:
+            video.target_languages.append(
+                VideoTargetLanguage(
+                    target_language=target.language_code,
+                    voice_provider="azure-speech",
+                    voice_id=voice.id,
+                    voice_display_name=voice.display_name,
+                    speech_rate=target.speech_rate,
+                    generate_subtitle=target.generate_subtitle,
+                    status="pending",
+                    progress=0,
+                )
+            )
+        video.processing_jobs.append(
+            ProcessingJob(
+                status="pending",
+                progress=0,
+                current_step="Sẵn sàng lấy nguồn video",
+            )
+        )
+        repository = VideoRepository(db)
+        try:
+            repository.add(video)
+            repository.commit()
+            repository.refresh(video)
+            return repository.get(video.id) or video
+        except Exception:
+            db.rollback()
+            raise
+
+    async def attach_acquired_media(
+        self,
+        *,
+        db: Session,
+        video: Video,
+        acquired: AcquiredMedia,
+    ) -> Video:
+        path = acquired.path.resolve()
+        storage_root = self._settings.STORAGE_ROOT.resolve()
+        try:
+            path.relative_to(storage_root)
+        except ValueError as error:
+            raise ValueError("Acquired media is outside application storage") from error
+        if not path.is_file() or path.stat().st_size <= 0:
+            raise ValueError("Acquired video file is missing or empty")
+
+        try:
+            await self._ffmpeg.validate_media_file(
+                path,
+                require_video=True,
+                require_audio=True,
+            )
+            metadata = await self._ffmpeg.video_metadata(path)
+            if metadata.duration_seconds > self._settings.MAX_VIDEO_DURATION_SECONDS:
+                raise ValueError("Video exceeds the 60 minute duration limit")
+            if acquired.size > self._settings.MAX_VIDEO_SIZE_BYTES:
+                raise ValueError("Video exceeds the 2 GB upload limit")
+            thumbnail_path = (
+                self._settings.STORAGE_ROOT
+                / "thumbnails"
+                / str(video.id)
+                / "thumbnail.jpg"
+            )
+            await self._ffmpeg.generate_thumbnail(
+                path,
+                thumbnail_path,
+                at_seconds=min(1.0, metadata.duration_seconds / 2),
+            )
+            video.source_path = str(path)
+            video.original_filename = path.name
+            video.duration_seconds = metadata.duration_seconds
+            video.file_size = acquired.size
+            video.width = metadata.width
+            video.height = metadata.height
+            video.codec = metadata.codec
+            video.fps = metadata.fps
+            video.thumbnail_path = str(thumbnail_path)
+            if not any(track.is_original for track in video.audio_tracks):
+                video.audio_tracks.append(
+                    AudioTrack(
+                        language_code=video.source_language,
+                        is_original=True,
+                        video_path=str(path),
+                        status="ready",
+                    )
+                )
+            db.commit()
+            db.refresh(video)
+            return VideoRepository(db).get(video.id) or video
+        except Exception:
+            db.rollback()
+            raise
+
     def delete(self, *, db: Session, video: Video) -> int:
         if video.status in {"queued", "processing"}:
             raise RuntimeError("Không thể xóa video đang được xử lý")
@@ -215,6 +364,8 @@ class VideoService:
             duration_seconds=video.duration_seconds or 0,
             file_size=video.file_size,
             thumbnail_url=media_url(video.thumbnail_path),
+            source_type=video.source_type,
+            source_platform=video.source_platform,
             targets=[self.target_response(item) for item in video.target_languages],
         )
 
@@ -228,6 +379,8 @@ class VideoService:
             duration_seconds=video.duration_seconds or 0,
             file_size=video.file_size,
             thumbnail_url=media_url(video.thumbnail_path),
+            source_type=video.source_type,
+            source_platform=video.source_platform,
             original_video_url=media_url(video.source_path) or "",
             overall_progress=video.overall_progress,
             current_step=video.current_step,
@@ -259,6 +412,8 @@ class VideoService:
             width=video.width,
             height=video.height,
             thumbnail_url=media_url(video.thumbnail_path),
+            source_type=video.source_type,
+            source_platform=video.source_platform,
             created_at=video.created_at,
             audio_tracks=[
                 AudioTrackResponse(

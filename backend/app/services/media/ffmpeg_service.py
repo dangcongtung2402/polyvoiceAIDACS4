@@ -2,6 +2,7 @@ import asyncio
 import json
 import shutil
 import subprocess
+import wave
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -100,6 +101,19 @@ class FFmpegService:
         return json.loads(output.decode("utf-8"))
 
     async def duration(self, input_path: Path) -> float:
+        if input_path.suffix.lower() == ".wav":
+            def pcm_duration() -> float | None:
+                try:
+                    with wave.open(str(input_path), "rb") as audio:
+                        if audio.getnframes() > 0 and audio.getframerate() > 0:
+                            return audio.getnframes() / audio.getframerate()
+                except (wave.Error, EOFError, OSError):
+                    pass  # Compressed/unsupported WAV still uses the real probe.
+                return None
+
+            duration = await asyncio.to_thread(pcm_duration)
+            if duration is not None:
+                return duration
         metadata = await self.probe(input_path)
         duration = metadata.get("format", {}).get("duration")
         if duration is None:
@@ -214,10 +228,13 @@ class FFmpegService:
         input_path: Path,
         output_path: Path,
         target_duration: float,
+        *,
+        actual_duration: float | None = None,
     ) -> Path:
         if target_duration <= 0:
             raise ValueError("Target segment duration must be greater than zero")
-        actual_duration = await self.duration(input_path)
+        if actual_duration is None:
+            actual_duration = await self.duration(input_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
         if actual_duration <= target_duration:

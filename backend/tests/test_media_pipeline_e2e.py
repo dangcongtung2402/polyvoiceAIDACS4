@@ -62,6 +62,10 @@ class DeterministicTranslation(TranslationProvider):
 
 
 class WaveTTSProvider(TTSProvider):
+    def __init__(self, duration: float = 0.35):
+        self.duration = duration
+        self.synthesis_count = 0
+
     async def list_voices(self, language: str | None = None) -> list[Voice]:
         voices = [
             Voice(
@@ -86,9 +90,10 @@ class WaveTTSProvider(TTSProvider):
         audio_format: str = "wav",
     ) -> Path:
         del text, voice_id, locale, rate, pitch, audio_format
+        self.synthesis_count += 1
         output_path.parent.mkdir(parents=True, exist_ok=True)
         sample_rate = 24_000
-        frame_count = round(sample_rate * 0.35)
+        frame_count = round(sample_rate * self.duration)
         frames = bytearray()
         for index in range(frame_count):
             sample = round(2_500 * math.sin(2 * math.pi * 440 * index / sample_rate))
@@ -263,3 +268,51 @@ class RealMediaPipelineTests(unittest.TestCase):
             self.assertFalse(
                 (self.settings.STORAGE_ROOT / "work" / str(video.id)).exists()
             )
+
+    def test_failed_regeneration_preserves_previous_tracks_and_files(self):
+        self.test_segment_pipeline_creates_playable_timeline_aligned_output()
+        class UnavailableTTS(WaveTTSProvider):
+            async def synthesize(self, **kwargs):
+                raise RuntimeError('temporary TTS outage')
+        provider = UnavailableTTS()
+        subtitles = SubtitleService(self.ffmpeg)
+        targets = TargetProcessingService(settings=self.settings,
+            translation=TranslationService(DeterministicTranslation()),
+            tts=TTSService(provider, VoiceService(provider), self.settings),
+            subtitles=subtitles, synchronization=SynchronizationService(self.ffmpeg), ffmpeg=self.ffmpeg)
+        pipeline = DubbingPipelineService(settings=self.settings, ffmpeg=self.ffmpeg,
+            transcription=DeterministicTranscription(), subtitles=subtitles, targets=targets)
+        with self.Session() as db:
+            video = db.scalar(select(Video))
+            old_audio = db.scalar(select(AudioTrack).where(AudioTrack.is_original.is_(False)))
+            old_subtitle = db.scalar(select(SubtitleTrack).where(SubtitleTrack.is_original.is_(False)))
+            old_ids = (old_audio.id, old_subtitle.id)
+            old_files = {path: Path(path).read_bytes() for path in
+                (old_audio.audio_path, old_audio.video_path, old_subtitle.vtt_path, old_subtitle.srt_path)}
+            old_translations = {item.id for item in db.scalars(select(TranslatedSegment))}
+            asyncio.run(pipeline.process(db=db, video_id=video.id, reuse_transcript=True))
+            db.expire_all()
+            self.assertEqual(db.scalar(select(AudioTrack).where(AudioTrack.is_original.is_(False))).id, old_ids[0])
+            self.assertEqual(db.scalar(select(SubtitleTrack).where(SubtitleTrack.is_original.is_(False))).id, old_ids[1])
+            self.assertEqual({item.id for item in db.scalars(select(TranslatedSegment))}, old_translations)
+            for path, content in old_files.items():
+                self.assertEqual(Path(path).read_bytes(), content)
+
+    def test_small_audio_overrun_is_fitted_locally_without_a_second_cloud_synthesis(self):
+        source = self._create_source_video()
+        provider = WaveTTSProvider(duration=1.1)
+        subtitles = SubtitleService(self.ffmpeg)
+        targets = TargetProcessingService(settings=self.settings,
+            translation=TranslationService(DeterministicTranslation()),
+            tts=TTSService(provider, VoiceService(provider), self.settings),
+            subtitles=subtitles, synchronization=SynchronizationService(self.ffmpeg), ffmpeg=self.ffmpeg)
+        pipeline = DubbingPipelineService(settings=self.settings, ffmpeg=self.ffmpeg,
+            transcription=DeterministicTranscription(), subtitles=subtitles, targets=targets)
+        with self.Session() as db:
+            video = self._create_video_record(db, source)
+            asyncio.run(pipeline.process(db=db, video_id=video.id))
+            db.refresh(video)
+            self.assertEqual(video.status, 'completed')
+            self.assertEqual(provider.synthesis_count, 2)
+            self.assertAlmostEqual(asyncio.run(self.ffmpeg.duration(
+                Path(video.target_languages[0].dubbed_audio_path))), 3.1, delta=0.08)

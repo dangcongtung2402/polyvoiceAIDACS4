@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Text?>
+<?import javafx.scene.text.TextFlow?>
+
+<BorderPane xmlns="http://javafx.com/javafx/17.0.10" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.polyvoice.desktop.DashboardController" stylesheets="@dashboard.css"
+            styleClass="app">
+    <top>
+        <HBox styleClass="topbar" alignment="CENTER_LEFT" spacing="16">
+            <HBox styleClass="brand" alignment="CENTER_LEFT" spacing="10">
+                <StackPane fx:id="brandMark" styleClass="brand-mark"/>
+                <TextFlow styleClass="brand-name">
+                    <Text text="PolyVoice" styleClass="brand-text"/>
+                    <Text text=" AI" styleClass="brand-accent"/>
+                </TextFlow>
+            </HBox>
+            <HBox styleClass="search-box" alignment="CENTER_LEFT" spacing="11" maxWidth="660" HBox.hgrow="ALWAYS">
+                <StackPane fx:id="searchIcon"/>
+                <TextField fx:id="searchField" promptText="Tìm kiếm video, dự án, phòng xem…"
+                           accessibleText="Tìm kiếm" onAction="#search" HBox.hgrow="ALWAYS"/>
+                <Label text="Ctrl + K" styleClass="keycap"/>
+            </HBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <HBox styleClass="account-bar" alignment="CENTER_LEFT" spacing="9">
+                <Button fx:id="notificationsButton" styleClass="icon-button" onAction="#showNotifications"/>
+                <Button fx:id="helpButton" styleClass="icon-button" onAction="#showHelp"/>
+                <Label text="P" styleClass="account-avatar"/>
+                <VBox spacing="2">
+                    <Label text="PolyVoice Studio" styleClass="account-name"/>
+                    <Label text="Chế độ demo" styleClass="account-plan"/>
+                </VBox>
+            </HBox>
+        </HBox>
+    </top>
+    <center>
+        <HBox>
+            <ScrollPane styleClass="sidebar-scroll" fitToWidth="true" fitToHeight="true"
+                        hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" minWidth="210" prefWidth="222">
+                <VBox styleClass="sidebar" spacing="8">
+                    <VBox fx:id="mainNav" spacing="4"/>
+                    <Region styleClass="gold-rule"/>
+                    <Label text="CÔNG CỤ AI" styleClass="sidebar-label"/>
+                    <VBox fx:id="toolsNav" spacing="4"/>
+                    <Region VBox.vgrow="ALWAYS" minHeight="6"/>
+                    <VBox styleClass="parchment,promo" spacing="6">
+                        <HBox fx:id="promoHeading" spacing="7" alignment="CENTER_LEFT">
+                            <Label text="Nâng cấp PolyVoice AI" styleClass="promo-title"/>
+                        </HBox>
+                        <VBox fx:id="promoFeatures" spacing="5"/>
+                        <Button fx:id="upgradeButton" text="Nâng cấp ngay" styleClass="primary-button,upgrade"
+                                onAction="#showUpgrade" maxWidth="Infinity"/>
+                    </VBox>
+                    <Button fx:id="settingsButton" text="Cài đặt" styleClass="nav-button"
+                            maxWidth="Infinity" onAction="#showSettings"/>
+                </VBox>
+            </ScrollPane>
+            <StackPane styleClass="work-area" HBox.hgrow="ALWAYS">
+                <Region styleClass="desk-art" mouseTransparent="true" maxHeight="215" StackPane.alignment="BOTTOM_CENTER"/>
+                <ScrollPane fx:id="workspaceScroll" styleClass="workspace-scroll" fitToWidth="true" hbarPolicy="NEVER">
+                    <StackPane styleClass="workspace">
+                        <HBox fx:id="dashboard" spacing="16" alignment="TOP_LEFT">
+                            <VBox spacing="16" HBox.hgrow="ALWAYS">
+                                <VBox styleClass="hero" alignment="CENTER_LEFT" spacing="12" minHeight="248">
+                                    <TextFlow styleClass="hero-title">
+                                        <Text text="PolyVoice" styleClass="hero-text"/>
+                                        <Text text=" AI" styleClass="hero-accent"/>
+                                    </TextFlow>
+                                    <Label text="Tạo, dịch và lồng tiếng video bằng AI với nhiều ngôn ngữ, giọng nói tự nhiên và chất lượng cao."
+                                           styleClass="hero-description" wrapText="true" maxWidth="340"/>
+                                    <HBox spacing="10" styleClass="hero-actions">
+                                        <Button fx:id="newVideoButton" text="Tạo video mới"
+                                                styleClass="primary-button" onAction="#showCreateVideo"/>
+                                        <Button fx:id="watchRoomButton" text="Mở Watch Room"
+                                                styleClass="paper-button" onAction="#showRooms"/>
+                                    </HBox>
+                                </VBox>
+                                <HBox fx:id="statistics" spacing="9"/>
+                                <HBox fx:id="featuresHeading" alignment="CENTER_LEFT" spacing="8">
+                                    <Label text="Tính năng nổi bật" styleClass="section-title"/>
+                                    <Region HBox.hgrow="ALWAYS"/>
+                                    <Label text="Dữ liệu minh họa" styleClass="demo-label"/>
+                                </HBox>
+                                <HBox fx:id="features" spacing="10"/>
+                            </VBox>
+                            <VBox styleClass="right-rail" minWidth="252" prefWidth="287" spacing="13">
+                                <VBox styleClass="parchment,rail-panel" spacing="8">
+                                    <HBox fx:id="quickHeading" alignment="CENTER_LEFT" spacing="7">
+                                        <Label text="Tạo nhanh" styleClass="panel-heading"/>
+                                    </HBox>
+                                    <VBox fx:id="quickActions" spacing="6"/>
+                                </VBox>
+                                <VBox styleClass="parchment,rail-panel" spacing="8">
+                                    <HBox fx:id="recentHeading" alignment="CENTER_LEFT" spacing="6">
+                                        <Label text="Video gần đây" styleClass="panel-heading"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Button text="Xem tất cả" styleClass="text-button" onAction="#showLibrary"/>
+                                    </HBox>
+                                    <VBox fx:id="recentVideos" spacing="6"/>
+                                </VBox>
+                                <VBox styleClass="parchment,rail-panel" spacing="8">
+                                    <HBox fx:id="storageHeading" alignment="CENTER_LEFT" spacing="7">
+                                        <Label text="Dung lượng lưu trữ" styleClass="panel-heading"/>
+                                    </HBox>
+                                    <HBox alignment="CENTER_LEFT" spacing="8">
+                                        <Label text="2.4 GB / 10 GB" styleClass="storage-value"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label text="24%" styleClass="storage-value"/>
+                                    </HBox>
+                                    <ProgressBar progress="0.24" maxWidth="Infinity" accessibleText="Dung lượng minh họa 24 phần trăm"/>
+                                </VBox>
+                            </VBox>
+                        </HBox>
+                        <VBox fx:id="detailPage" managed="false" visible="false" spacing="14" styleClass="parchment,detail-page">
+                            <HBox alignment="CENTER_LEFT" spacing="8">
+                                <Label fx:id="pageTitle" styleClass="page-title"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button text="Về tổng quan" onAction="#showDashboard" styleClass="paper-button"/>
+                            </HBox>
+                            <VBox fx:id="pageContent" spacing="12"/>
+                        </VBox>
+                    </StackPane>
+                </ScrollPane>
+            </StackPane>
+        </HBox>
+    </center>
+    <bottom>
+        <HBox styleClass="statusbar" alignment="CENTER_LEFT" spacing="8">
+            <Label text="DESKTOP  •  v0.1.0" styleClass="status-caption"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="healthButton" text="Đang kiểm tra backend…" onAction="#showSettings" styleClass="health-button"/>
+        </HBox>
+    </bottom>
+</BorderPane>

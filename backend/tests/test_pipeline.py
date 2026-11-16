@@ -150,3 +150,42 @@ class PipelineStatusTests(unittest.TestCase):
             result = VideoRepository(db).get(video.id)
             self.assertEqual(result.status, "failed")
             self.assertIn("extract failed", result.error_message)
+
+    def test_all_targets_failed_reports_provider_error_not_one_hundred_percent(self):
+        class UnavailableTargets:
+            async def process(self, **_kwargs):
+                raise RuntimeError('Azure Translator HTTP 502 Bad Gateway')
+
+        with self.Session() as db:
+            video = self.create_video(db)
+            pipeline = DubbingPipelineService(settings=self.settings, ffmpeg=FakeFFmpeg(),
+                transcription=FakeTranscription(), subtitles=FakeSubtitles(), targets=UnavailableTargets())
+            asyncio.run(pipeline.process(db=db, video_id=video.id))
+            result = VideoRepository(db).get(video.id)
+            self.assertEqual(result.status, 'failed')
+            self.assertLess(result.overall_progress, 100)
+            self.assertIn('502', result.error_message)
+
+    def test_correction_precedes_subtitle_export_and_target_translation(self):
+        exported = []
+        target_texts = []
+        class Correction:
+            async def correct(self, segments):
+                return {item.segment_id: item.text + '.' for item in segments}
+        class Subtitles(FakeSubtitles):
+            async def generate(self, *, segments, **kwargs):
+                exported.extend(item.text for item in segments)
+                return await super().generate(**kwargs)
+        class Targets:
+            async def process(self, *, transcript_segments, target, db, **kwargs):
+                target_texts.extend(item.corrected_text or item.text for item in transcript_segments)
+                target.status = 'completed'; db.commit()
+        with self.Session() as db:
+            video = self.create_video(db)
+            pipeline = DubbingPipelineService(settings=self.settings, ffmpeg=FakeFFmpeg(),
+                transcription=FakeTranscription(), subtitles=Subtitles(), targets=Targets(), correction=Correction())
+            asyncio.run(pipeline.process(db=db, video_id=video.id))
+            self.assertEqual(exported, ['Xin chào.', 'PolyVoice.'])
+            self.assertEqual(target_texts[:2], exported)
+            result = VideoRepository(db).get(video.id)
+            self.assertEqual(result.transcript_segments[0].text, 'Xin chào')

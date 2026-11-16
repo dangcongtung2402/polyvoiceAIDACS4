@@ -10,6 +10,7 @@ class AudioSegment:
     audio_path: Path
     start_time: float
     end_time: float
+    actual_duration: float | None = None
 
 
 class SynchronizationService:
@@ -39,6 +40,7 @@ class SynchronizationService:
                     segment.audio_path,
                     normalized_path,
                     target_duration,
+                    actual_duration=segment.actual_duration,
                 )
             return index, normalized_path, segment.start_time
 

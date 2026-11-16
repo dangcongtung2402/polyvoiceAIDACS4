@@ -14,7 +14,12 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_current_user, get_processing_service, get_video_service
+from app.api.dependencies import (
+    get_current_user,
+    get_processing_service,
+    get_video_service,
+    get_video_source_service,
+)
 from app.db.session import get_db
 from app.repositories import VideoRepository
 from app.models import User
@@ -28,8 +33,22 @@ from app.schemas.video import (
     VideoListItemResponse,
     VideoResultResponse,
 )
+from app.schemas.video_source import (
+    VideoUrlAnalyzeRequest,
+    VideoUrlAnalyzeResponse,
+    VideoUrlCreateRequest,
+)
 from app.services.processing_service import ProcessingService
 from app.services.video_service import VideoService
+from app.services.video_source import (
+    AcquisitionTimeoutError,
+    InvalidSourceUrlError,
+    ProtectedSourceError,
+    SourceLimitExceededError,
+    SourceUnavailableError,
+    UnsupportedSourceError,
+    VideoSourceService,
+)
 
 
 router = APIRouter(prefix="/videos", tags=["videos"])
@@ -57,6 +76,26 @@ def require_video(db: Session, raw_id: str, user: User):
     if video is None:
         raise HTTPException(status_code=404, detail="Video not found")
     return video
+
+
+def source_http_error(error: Exception) -> HTTPException:
+    if isinstance(error, AcquisitionTimeoutError):
+        return HTTPException(status_code=504, detail=str(error))
+    if isinstance(
+        error,
+        (
+            InvalidSourceUrlError,
+            UnsupportedSourceError,
+            ProtectedSourceError,
+            SourceLimitExceededError,
+            SourceUnavailableError,
+        ),
+    ):
+        return HTTPException(status_code=422, detail=str(error))
+    return HTTPException(
+        status_code=502,
+        detail="Không thể truy cập video. Hãy kiểm tra liên kết hoặc tải tệp lên.",
+    )
 
 
 @router.post("", response_model=VideoCreatedResponse, status_code=status.HTTP_201_CREATED)
@@ -87,6 +126,66 @@ async def create_video(
     return service.created_response(video)
 
 
+@router.post("/url/analyze", response_model=VideoUrlAnalyzeResponse)
+async def analyze_video_url(
+    request: VideoUrlAnalyzeRequest,
+    source_service: VideoSourceService = Depends(get_video_source_service),
+    _current_user: User = Depends(get_current_user),
+) -> VideoUrlAnalyzeResponse:
+    try:
+        metadata = await source_service.analyze(request.url)
+    except Exception as error:
+        raise source_http_error(error) from error
+    return VideoUrlAnalyzeResponse(
+        source_type="youtube",
+        source_platform=metadata.source_platform,
+        source_url=metadata.canonical_url,
+        title=metadata.title,
+        duration_seconds=metadata.duration_seconds,
+        thumbnail_url=metadata.thumbnail_url,
+        has_video=metadata.has_video,
+        has_audio=metadata.has_audio,
+        available=True,
+    )
+
+
+@router.post(
+    "/url",
+    response_model=VideoCreatedResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_video_from_url(
+    request: VideoUrlCreateRequest,
+    db: Session = Depends(get_db),
+    service: VideoService = Depends(get_video_service),
+    source_service: VideoSourceService = Depends(get_video_source_service),
+    current_user: User = Depends(get_current_user),
+) -> VideoCreatedResponse:
+    try:
+        metadata = await source_service.analyze(request.url)
+    except Exception as error:
+        raise source_http_error(error) from error
+    targets = [
+        target.model_copy(
+            update={
+                "generate_subtitle": (
+                    target.generate_subtitle and request.generate_subtitles
+                )
+            }
+        )
+        for target in request.targets
+    ]
+    video = await service.register_url_video(
+        db=db,
+        metadata=metadata,
+        title=request.title,
+        source_language=request.source_language,
+        targets=targets,
+        user=current_user,
+    )
+    return service.created_response(video)
+
+
 @router.post(
     "/{video_id}/process",
     response_model=ProcessStartResponse,
@@ -95,6 +194,7 @@ async def create_video(
 async def start_processing(
     video_id: str,
     background_tasks: BackgroundTasks,
+    reuse_transcript: bool = Query(default=False),
     db: Session = Depends(get_db),
     service: ProcessingService = Depends(get_processing_service),
     current_user: User = Depends(get_current_user),
@@ -102,12 +202,18 @@ async def start_processing(
     parsed_id = parse_video_id(video_id)
     require_video(db, video_id, current_user)
     try:
-        service.queue(db, parsed_id)
+        if reuse_transcript:
+            service.queue(db, parsed_id, reuse_transcript=True)
+        else:
+            service.queue(db, parsed_id)
     except LookupError as error:
         raise HTTPException(status_code=404, detail="Video not found") from error
     except RuntimeError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
-    background_tasks.add_task(service.run, parsed_id)
+    if reuse_transcript:
+        background_tasks.add_task(service.run, parsed_id, reuse_transcript=True)
+    else:
+        background_tasks.add_task(service.run, parsed_id)
     return ProcessStartResponse(
         video_id=video_id,
         status="queued",

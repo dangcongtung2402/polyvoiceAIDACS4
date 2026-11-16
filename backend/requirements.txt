@@ -10,10 +10,14 @@ pydantic-settings
 
 python-multipart
 aiofiles
+yt-dlp[default]==2026.8.19
 
 faster-whisper
+# faster-whisper 1.2.x uses av.open(metadata_errors=...), removed in PyAV 19.
+av>=11,<19
 
-azure-ai-translation-text
+# SDK 2.x defaults to API 2026-06-06; keep the verified v3 batch contract.
+azure-ai-translation-text==1.0.1
 azure-core
 
 azure-cognitiveservices-speech
