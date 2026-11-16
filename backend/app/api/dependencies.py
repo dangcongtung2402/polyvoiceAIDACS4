@@ -9,18 +9,18 @@ from app.core.security import decode_access_token
 from app.db.session import get_db
 from app.models import User
 from app.repositories import UserRepository
-from app.services.dubbing import (
+from app.application.video.dubbing import (
     DubbingPipelineService,
     SynchronizationService,
     TargetProcessingService,
 )
 from app.services.media import FFmpegService, FileService
-from app.services.processing_service import ProcessingService
+from app.application.video.processing_service import ProcessingService
 from app.services.speech import TranscriptionService
 from app.services.subtitle_service import SubtitleService
 from app.services.translation import AzureTranslatorProvider, TranslationService
 from app.services.tts import AzureSpeechProvider, TTSService, VoiceService
-from app.services.video_service import VideoService
+from app.application.video.video_service import VideoService
 from app.services.video_source import (
     UploadSourceProvider,
     VideoSourceService,

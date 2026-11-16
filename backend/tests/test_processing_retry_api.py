@@ -14,8 +14,8 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.models import ProcessingJob, TranscriptSegmentModel, User, Video, VideoTargetLanguage
-from app.services.dubbing.pipeline_service import DubbingPipelineService
-from app.services.processing_service import ProcessingService
+from app.application.video.dubbing.pipeline_service import DubbingPipelineService
+from app.application.video.processing_service import ProcessingService
 
 
 class NoCommonWork:
@@ -71,7 +71,7 @@ class ProcessingRetryAPITests(unittest.TestCase):
         app.dependency_overrides[get_db] = database
         app.dependency_overrides[get_current_user] = lambda: self.owner
         app.dependency_overrides[get_processing_service] = lambda: service
-        self.session_patch = patch('app.services.processing_service.SessionLocal', self.Session)
+        self.session_patch = patch('app.application.video.processing_service.SessionLocal', self.Session)
         self.session_patch.start()
         self.client = TestClient(app)
 

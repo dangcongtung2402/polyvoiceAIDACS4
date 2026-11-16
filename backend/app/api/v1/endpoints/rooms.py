@@ -31,7 +31,7 @@ from app.schemas.room import (
 )
 from app.services.room_service import RoomService
 from app.schemas.video import VideoResultResponse
-from app.services.video_service import VideoService
+from app.application.video.video_service import VideoService
 
 
 router = APIRouter(prefix="/rooms", tags=["rooms"])

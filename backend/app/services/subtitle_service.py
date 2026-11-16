@@ -1,17 +1,10 @@
 from dataclasses import dataclass
-import math
 from pathlib import Path
 
 import aiofiles
 
+from app.domain.media_timeline import SubtitleSegment, validate_subtitle_segments
 from app.services.media import FFmpegService
-
-
-@dataclass(frozen=True)
-class SubtitleSegment:
-    start_time: float
-    end_time: float
-    text: str
 
 
 @dataclass(frozen=True)
@@ -39,25 +32,7 @@ class SubtitleService:
         language_code: str,
         output_directory: Path,
     ) -> SubtitleFiles:
-        if not segments:
-            raise ValueError("Cannot generate subtitles without transcript segments")
-        previous_start = -1.0
-        for index, segment in enumerate(segments, start=1):
-            if not math.isfinite(segment.start_time) or not math.isfinite(
-                segment.end_time
-            ):
-                raise ValueError(f"Subtitle segment {index} has an invalid timestamp")
-            if segment.start_time < 0:
-                raise ValueError(f"Subtitle segment {index} starts before zero")
-            if segment.end_time <= segment.start_time:
-                raise ValueError(
-                    f"Subtitle segment {index} must end after it starts"
-                )
-            if segment.start_time < previous_start:
-                raise ValueError("Subtitle segments must be ordered by start time")
-            if not segment.text.strip():
-                raise ValueError(f"Subtitle segment {index} has empty text")
-            previous_start = segment.start_time
+        validate_subtitle_segments(segments)
         output_directory.mkdir(parents=True, exist_ok=True)
         srt_path = output_directory / f"{language_code}.srt"
         vtt_path = output_directory / f"{language_code}.vtt"

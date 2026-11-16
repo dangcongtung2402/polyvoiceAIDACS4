@@ -16,9 +16,9 @@ from app.db.session import get_db
 from app.main import app
 from app.repositories import ProcessingRepository, VideoRepository
 from app.services.media import FFmpegService, FileService
-from app.services.processing_service import ProcessingService
+from app.application.video.processing_service import ProcessingService
 from app.services.tts import Voice
-from app.services.video_service import VideoService
+from app.application.video.video_service import VideoService
 
 
 class FakeVoiceService:

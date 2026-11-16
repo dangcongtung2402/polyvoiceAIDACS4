@@ -11,7 +11,7 @@ from app.db.session import get_db
 from app.models import AIConversation, AIMessage, AISummary, SubtitleTrack, User
 from app.core.config import settings
 from app.services.subtitle_service import SubtitleSegment, SubtitleService
-from app.services.processing_service import ProcessingService
+from app.application.video.processing_service import ProcessingService
 from app.schemas.video import ProcessStartResponse
 from app.schemas.ai import (
     AIAnswerResponse,

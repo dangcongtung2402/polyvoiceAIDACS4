@@ -15,12 +15,12 @@ from app.models import (
     VideoTargetLanguage,
 )
 from app.repositories import ProcessingRepository
-from app.services.dubbing.synchronization_service import (
-    AudioSegment,
+from app.application.video.dubbing.synchronization_service import (
     SynchronizationService,
 )
+from app.domain.media_timeline import AudioSegment, SubtitleSegment
 from app.services.media import FFmpegService
-from app.services.subtitle_service import SubtitleSegment, SubtitleService
+from app.services.subtitle_service import SubtitleService
 from app.services.translation import TranslationService
 from app.services.tts import TTSService
 from app.utils.storage_utils import remove_storage_tree

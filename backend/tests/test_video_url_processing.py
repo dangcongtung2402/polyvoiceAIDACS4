@@ -11,7 +11,7 @@ from app.core.config import Settings
 from app.db.base import Base
 from app.models import ProcessingJob, Video, VideoTargetLanguage
 from app.repositories import VideoRepository
-from app.services.processing_service import ProcessingService
+from app.application.video.processing_service import ProcessingService
 from app.services.video_source import AcquiredMedia, SourceMetadata
 
 

@@ -9,7 +9,7 @@ from app.core.config import Settings
 from app.core.exceptions import ServiceConfigurationError
 from app.models import ProcessingJob, Video, VideoTargetLanguage
 from app.repositories import ProcessingRepository, VideoRepository
-from app.services.processing_service import ProcessingService
+from app.application.video.processing_service import ProcessingService
 
 
 class NoopPipeline:

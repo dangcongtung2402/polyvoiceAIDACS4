@@ -24,9 +24,9 @@ from app.models import (
     VideoTargetLanguage,
 )
 from app.repositories import VideoRepository
-from app.services.dubbing.pipeline_service import DubbingPipelineService
-from app.services.dubbing.synchronization_service import SynchronizationService
-from app.services.dubbing.target_processing_service import TargetProcessingService
+from app.application.video.dubbing.pipeline_service import DubbingPipelineService
+from app.application.video.dubbing.synchronization_service import SynchronizationService
+from app.application.video.dubbing.target_processing_service import TargetProcessingService
 from app.services.media import FFmpegService
 from app.services.speech import TranscriptSegment, TranscriptionResult
 from app.services.subtitle_service import SubtitleService

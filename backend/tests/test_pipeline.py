@@ -11,7 +11,7 @@ from app.core.config import Settings
 from app.db.base import Base
 from app.models import AudioTrack, ProcessingJob, Video, VideoTargetLanguage
 from app.repositories import VideoRepository
-from app.services.dubbing.pipeline_service import DubbingPipelineService
+from app.application.video.dubbing.pipeline_service import DubbingPipelineService
 from app.services.speech import TranscriptSegment, TranscriptionResult
 from app.services.subtitle_service import SubtitleFiles
 

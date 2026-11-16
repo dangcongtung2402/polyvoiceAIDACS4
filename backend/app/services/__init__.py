@@ -1,3 +1,1 @@
-from app.services.video_service import VideoService
-
-__all__ = ["VideoService"]
+"""Provider adapters and feature services."""

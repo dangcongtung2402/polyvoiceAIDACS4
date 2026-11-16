@@ -13,10 +13,11 @@ from app.repositories import (
     TranscriptRepository,
     VideoRepository,
 )
-from app.services.dubbing.target_processing_service import TargetProcessingService
+from app.application.video.dubbing.target_processing_service import TargetProcessingService
+from app.domain.media_timeline import SubtitleSegment
 from app.services.media import FFmpegService
 from app.services.speech import TranscriptionService
-from app.services.subtitle_service import SubtitleSegment, SubtitleService
+from app.services.subtitle_service import SubtitleService
 from app.utils.storage_utils import remove_storage_tree
 from app.ai.service import AIService, TranscriptContextSegment
 

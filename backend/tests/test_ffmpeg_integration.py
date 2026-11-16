@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from app.core.config import Settings
-from app.services.dubbing import AudioSegment, SynchronizationService
+from app.application.video.dubbing import AudioSegment, SynchronizationService
 from app.services.media import FFmpegService
 
 

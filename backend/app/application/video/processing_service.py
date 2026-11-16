@@ -15,9 +15,9 @@ from app.schemas.video import (
     ProcessingStatusResponse,
     ProcessingStepResponse,
 )
-from app.services.dubbing import DubbingPipelineService
+from app.application.video.dubbing import DubbingPipelineService
 from app.services.video_source import SourceProgress, VideoSourceError, VideoSourceService
-from app.services.video_service import VideoService
+from app.application.video.video_service import VideoService
 from app.utils.file_utils import media_url
 
 

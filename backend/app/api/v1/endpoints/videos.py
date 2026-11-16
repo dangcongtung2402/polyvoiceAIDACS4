@@ -38,8 +38,8 @@ from app.schemas.video_source import (
     VideoUrlAnalyzeResponse,
     VideoUrlCreateRequest,
 )
-from app.services.processing_service import ProcessingService
-from app.services.video_service import VideoService
+from app.application.video.processing_service import ProcessingService
+from app.application.video.video_service import VideoService
 from app.services.video_source import (
     AcquisitionTimeoutError,
     InvalidSourceUrlError,

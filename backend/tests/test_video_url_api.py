@@ -25,7 +25,7 @@ from app.schemas.video import (
 from app.services.media.file_service import FileService
 from app.services.media.ffmpeg_service import MediaValidation, VideoMetadata
 from app.services.tts import Voice
-from app.services.video_service import VideoService
+from app.application.video.video_service import VideoService
 from app.services.video_source import AcquiredMedia, SourceMetadata
 from app.api.dependencies import get_video_service, get_video_source_service
 from app.db.session import get_db

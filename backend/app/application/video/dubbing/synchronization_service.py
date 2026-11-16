@@ -1,16 +1,8 @@
 import asyncio
-from dataclasses import dataclass
 from pathlib import Path
 
+from app.domain.media_timeline import AudioSegment
 from app.services.media import FFmpegService
-
-
-@dataclass(frozen=True)
-class AudioSegment:
-    audio_path: Path
-    start_time: float
-    end_time: float
-    actual_duration: float | None = None
 
 
 class SynchronizationService:
