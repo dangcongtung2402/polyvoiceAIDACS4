@@ -1,6 +1,6 @@
 # Hướng dẫn demo PolyVoice AI — Phase 12
 
-Tài liệu lưu trữ cho bản web Phase 12. Xem [hướng dẫn chạy JavaFX](desktop-javafx/README.md) và [triển khai backend](docs/10_Deployment.md) cho cấu hình hiện tại.
+Tài liệu lưu trữ cho bản web Phase 12. Xem [hướng dẫn chạy JavaFX](apps/desktop-javafx/README.md) và [triển khai backend](docs/10_Deployment.md) cho cấu hình hiện tại.
 
 Phạm vi: mã và kịch bản đã chuẩn bị; rehearsal ba máy chưa được thực hiện. Xem TESTING_REPORT.md để phân biệt PASS local và gate ngoài môi trường.
 
@@ -87,7 +87,7 @@ Không dùng hai tab cùng account để chứng minh phân quyền hai người
 
 ## 6. Discovery, raw TCP và signed UDP
 
-Trên PC B/C, từ lan-client, dùng login HTTPS tương tác (mật khẩu không xuất hiện trong command history):
+Trên PC B/C, từ `apps/lan-client`, dùng login HTTPS tương tác (mật khẩu không xuất hiện trong command history):
 
 ```powershell
 python -m polyvoice_client.client --email host@example.com --ca-file C:/certs/polyvoice.crt

@@ -110,7 +110,7 @@ class SharedRoomTransportTests(unittest.TestCase):
         self.run_async(close_guest())
 
     def test_real_lan_client_udp_controls_reach_passive_client_and_tcp(self):
-        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lan-client'))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'apps' / 'lan-client'))
         from polyvoice_client.client import TCPClient, UDPPlaybackClient
         from app.network.udp_sync import PlaybackSyncProtocol
         async def start_udp():

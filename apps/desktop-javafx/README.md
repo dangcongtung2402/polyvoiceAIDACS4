@@ -5,15 +5,21 @@
 Cần JDK 17. Maven Wrapper tải Maven và thư viện khi chạy lần đầu. Từ thư mục gốc của repository, chạy:
 
 ```powershell
-cd desktop-javafx
+cd apps/desktop-javafx
 .\mvnw.cmd javafx:run
 ```
 
 Dashboard chạy được ngay ở chế độ demo. Nhấn **Ctrl+K** để tìm video mẫu, hoặc mở **Tạo nhanh** để chọn một tệp video hoặc nhập liên kết YouTube. Bản desktop ở mốc này kết nối health check. Đăng nhập, gửi tác vụ AI vào pipeline và đồng bộ Watch Room thuộc mốc tích hợp tiếp theo.
 
+### IntelliJ IDEA
+
+1. Mở `apps/desktop-javafx/pom.xml` dưới dạng dự án Maven.
+2. Chọn JDK 17 cho **Project SDK** và **Maven Runner JRE**.
+3. Từ cửa sổ **Maven**, chọn **Execute Maven Goal** và chạy `javafx:run`. [Hướng dẫn chạy Maven goal trong IntelliJ IDEA](https://www.jetbrains.com/help/idea/work-with-maven-goals.html)
+
 ## Nối Python
 
-Từ thư mục `backend`, sau khi làm theo phần **Chạy native** trong [README chính](../README.md), khởi động FastAPI:
+Từ thư mục `backend`, khởi động FastAPI sau khi chuẩn bị Python, PostgreSQL và FFmpeg. [Hướng dẫn chạy native](../../README.md#chạy-native)
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000

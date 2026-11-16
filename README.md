@@ -1,6 +1,6 @@
 # PolyVoice AI
 
-PolyVoice AI dùng **JavaFX 17 trên JDK 17** cho ứng dụng Windows và **Python FastAPI + PostgreSQL** cho backend hiện có. Bản desktop hiện có Dashboard và kiểm tra kết nối. Xem [cách chạy bản desktop](desktop-javafx/README.md).
+PolyVoice AI dùng **JavaFX 17 trên JDK 17** cho ứng dụng Windows và **Python FastAPI + PostgreSQL** cho backend hiện có. Bản desktop hiện có Dashboard và kiểm tra kết nối. [Chạy bản desktop bằng Maven Wrapper hoặc IntelliJ IDEA](apps/desktop-javafx/README.md)
 
 ## Chức năng backend
 
@@ -57,7 +57,7 @@ Terminal khác từ backend:
 .venv/Scripts/python.exe network_server.py
 ```
 
-Native NETWORK_STATUS_HOST=127.0.0.1; không để tên Compose network nếu không chạy container. Mở ứng dụng từ thư mục `desktop-javafx` bằng Maven Wrapper.
+Đặt `NETWORK_STATUS_HOST=127.0.0.1` khi chạy native. Mở ứng dụng từ thư mục `apps/desktop-javafx` bằng Maven Wrapper.
 
 ```powershell
 .\mvnw.cmd javafx:run
@@ -116,7 +116,7 @@ Chỉ một network replica; queue video nền chưa durable. Bản media phiên
 ```powershell
 cd backend
 .venv/Scripts/python.exe -m pytest -q -p no:cacheprovider
-cd ../desktop-javafx
+cd ../apps/desktop-javafx
 .\mvnw.cmd package
 ```
 
@@ -124,6 +124,6 @@ Kết quả backend ngày 02/10/2026: 84 tests và 11 subtests pass, 3 live test
 
 - [Triển khai backend và gateway](docs/10_Deployment.md)
 - [Kiến trúc và API Python](docs/07_HTTPS_API.md)
-- [LAN client](lan-client/README.md)
+- [LAN client](apps/lan-client/README.md)
 
 Nhật ký Phase 0–12, hướng dẫn demo ba máy và báo cáo test cũ ghi lại các giai đoạn của phiên bản web.

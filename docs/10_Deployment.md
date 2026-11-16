@@ -13,7 +13,7 @@ docker compose --env-file .env.docker ps
 
 Backend startup applies Alembic before the API reports readiness. The network process waits for the backend health check. In JavaFX **Settings**, set the backend address to `http://SERVER_IP:8000`. HTTP and raw TCP are suitable for a trusted development LAN.
 
-For native execution, install Python 3.12+, FFmpeg/ffprobe and PostgreSQL. Node 24 is the JavaScript runtime for yt-dlp YouTube acquisition. Install `backend/requirements.txt`, configure `backend/.env`, apply migrations, then run the API and `network_server.py`. Launch the Windows app separately with JDK 17 and Maven Wrapper. The backend host or container needs outbound HTTPS and DNS access to YouTube for URL analysis and acquisition. [Desktop setup](../desktop-javafx/README.md)
+For native execution, install Python 3.12+, FFmpeg/ffprobe and PostgreSQL. Node 24 is the JavaScript runtime for yt-dlp YouTube acquisition. Install `backend/requirements.txt`, configure `backend/.env`, apply migrations, then run the API and `network_server.py`. Launch the Windows app separately with JDK 17 and Maven Wrapper. The backend host or container needs outbound HTTPS and DNS access to YouTube for URL analysis and acquisition. [Desktop setup](../apps/desktop-javafx/README.md)
 
 ## HTTPS + TCP TLS demo
 

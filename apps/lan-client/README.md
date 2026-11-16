@@ -1,10 +1,11 @@
 # PolyVoice LAN client
 
-This standard-library client uses real framed TCP and signed UDP discovery/playback. The browser remains HTTPS/WebSocket-only and connects to the same TCP room hub through the backend gateway.
+This standard-library client uses framed TCP and signed UDP discovery and playback. The backend WebSocket gateway connects to the same TCP room hub.
 
-Run from lan-client with Python 3.12+:
+Run from the repository root with Python 3.12+:
 
 ```powershell
+cd apps/lan-client
 python -m polyvoice_client.client --email YOUR_EMAIL --ca-file C:\path\polyvoice.crt
 ```
 
@@ -28,4 +29,4 @@ Commands:
 - SUBTITLE_SELECTED vi
 - ROOM_USERS / LEAVE_ROOM / LOGOUT / quit
 
-All connected clients, including passive viewers, register for UDP updates. Keys are supplied over TCP/TLS; packet signatures, timestamps and replay counters are checked. The CLI displays timestamp/state notifications; it is a network demonstration client, not a desktop video player. Browser playback uses the same authoritative events through the gateway.
+All connected clients, including passive viewers, register for UDP updates. TCP/TLS supplies the keys, and the UDP protocol checks packet signatures, timestamps and replay counters. The CLI displays playback state and timestamps.
