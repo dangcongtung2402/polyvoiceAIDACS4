@@ -9,6 +9,7 @@ class AISummaryResponse(BaseModel):
     summary: str
     topics: list[str]
     keywords: list[str]
+    method: str = "llm"
     created_at: datetime
     updated_at: datetime
 

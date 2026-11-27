@@ -1,0 +1,288 @@
+{
+  "name": "PolyVoice AI · Durable Multilingual Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "polyvoice-process",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "webhookId": "polyvoice-process",
+      "id": "polyvoice-1",
+      "name": "Webhook Trigger",
+      "position": [
+        0,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const body = $json.body ?? $json;\nconst languages = ['vi','en','ja','ko','zh-Hans','zh-Hant','fr','de','es','pt','it','ru','th','id','ms','fil','ar','hi','nl','tr'];\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nif (!uuid.test(body.video_id ?? '') || !uuid.test(body.task_id ?? '')) throw new Error('video_id and task_id must be UUIDs');\nif (typeof body.duration_sec !== 'number' || !Number.isFinite(body.duration_sec) || body.duration_sec <= 0 || body.duration_sec > 86400) throw new Error('Invalid duration_sec');\nif (!['auto',...languages].includes(body.source_lang) || !languages.includes(body.target_lang)) throw new Error('Unsupported language');\nif (typeof body.pipeline_token !== 'string' || body.pipeline_token.length < 30) throw new Error('Backend pipeline capability is required');\nreturn [{json:{video_id:body.video_id,task_id:body.task_id,duration_sec:body.duration_sec,source_lang:body.source_lang,target_lang:body.target_lang,pipeline_token:body.pipeline_token,TRANSID:'PV-'+$execution.id+'-'+body.task_id,TIMESTAMP:new Date().toISOString()}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "polyvoice-2",
+      "name": "Input Validation & Guardrail",
+      "position": [
+        300,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.POLYVOICE_BACKEND_INTERNAL_URL || 'http://127.0.0.1:8000') + '/api/v1/orchestrator/stages/stt' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $json.pipeline_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 3600000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "polyvoice-3",
+      "name": "Speech-to-Text & Segmentation",
+      "position": [
+        600,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.POLYVOICE_BACKEND_INTERNAL_URL || 'http://127.0.0.1:8000') + '/api/v1/orchestrator/stages/translate' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $json.pipeline_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 3600000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "polyvoice-4",
+      "name": "Translation & Subtitle Builder",
+      "position": [
+        900,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.POLYVOICE_BACKEND_INTERNAL_URL || 'http://127.0.0.1:8000') + '/api/v1/orchestrator/stages/summary' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $json.pipeline_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 3600000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "polyvoice-5",
+      "name": "Summary & Timestamped Q&A Index",
+      "position": [
+        1200,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.POLYVOICE_BACKEND_INTERNAL_URL || 'http://127.0.0.1:8000') + '/api/v1/orchestrator/stages/payload' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $json.pipeline_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 3600000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "polyvoice-6",
+      "name": "TTS Dubbing Payload & Logger",
+      "position": [
+        1500,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "id": "polyvoice-7",
+      "name": "Respond to Webhook",
+      "position": [
+        1800,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Input Validation & Guardrail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Validation & Guardrail": {
+      "main": [
+        [
+          {
+            "node": "Speech-to-Text & Segmentation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Speech-to-Text & Segmentation": {
+      "main": [
+        [
+          {
+            "node": "Translation & Subtitle Builder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Translation & Subtitle Builder": {
+      "main": [
+        [
+          {
+            "node": "Summary & Timestamped Q&A Index",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary & Timestamped Q&A Index": {
+      "main": [
+        [
+          {
+            "node": "TTS Dubbing Payload & Logger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TTS Dubbing Payload & Logger": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 14400,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "saveExecutionProgress": true
+  },
+  "pinData": {},
+  "tags": []
+}

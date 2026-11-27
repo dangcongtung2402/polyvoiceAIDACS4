@@ -1,0 +1,34 @@
+.video-player {
+    -fx-background-color: #271710;
+    -fx-padding: 12;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+    -fx-accent: #e2ad68;
+    -fx-focus-color: #e2ad68;
+}
+
+.player-screen {
+    -fx-background-color: #100b08;
+    -fx-border-color: #805430;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.video-player .label { -fx-text-fill: #f4e4c3; }
+
+.player-status {
+    -fx-padding: 10 14;
+    -fx-text-alignment: center;
+}
+
+.video-player .button {
+    -fx-background-color: #edc990;
+    -fx-background-radius: 6;
+    -fx-padding: 6 12;
+    -fx-text-fill: #341d12;
+    -fx-font-weight: bold;
+}
+
+.video-player .button:hover { -fx-background-color: #ffddb0; }
+.video-player .slider .track { -fx-background-color: #775238; }
+.video-player .slider .thumb { -fx-background-color: #f2c885; }

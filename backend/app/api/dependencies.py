@@ -125,6 +125,8 @@ def get_target_processing_service() -> TargetProcessingService:
 
 @lru_cache
 def get_dubbing_pipeline_service() -> DubbingPipelineService:
+    if settings.N8N_ENABLED:
+        return get_n8n_pipeline_service()
     return DubbingPipelineService(
         settings=settings,
         ffmpeg=get_ffmpeg_service(),
@@ -133,6 +135,14 @@ def get_dubbing_pipeline_service() -> DubbingPipelineService:
         targets=get_target_processing_service(),
         correction=get_ai_service() if settings.SUBTITLE_CORRECTION_ENABLED else None,
     )
+
+
+@lru_cache
+def get_n8n_pipeline_service():
+    from app.application.video.dubbing.n8n_pipeline_service import N8nPipelineService
+    return N8nPipelineService(ffmpeg=get_ffmpeg_service(), transcription=get_transcription_service(),
+        translation=get_translation_service(), subtitles=get_subtitle_service(), tts=get_tts_service(),
+        synchronization=get_synchronization_service(), ai=get_ai_service())
 
 
 @lru_cache

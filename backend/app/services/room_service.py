@@ -238,6 +238,7 @@ class RoomService:
         action: str,
         position: float,
         sequence: int | None = None,
+        allow_member_controls: bool = False,
     ) -> dict:
         room = db.scalar(select(WatchRoom).where(WatchRoom.id == room_id).with_for_update())
         if room is None:
@@ -245,7 +246,7 @@ class RoomService:
         member = self._member(db, room_id, actor_id)
         if member is None:
             raise PermissionError("Only active room members can control playback")
-        if room.owner_id != actor_id:
+        if room.owner_id != actor_id and not allow_member_controls:
             raise PermissionError("Only the room host can control playback")
         normalized_action = action.upper()
         if normalized_action not in {"PLAY", "PAUSE", "SEEK", "SYNC", "VIDEO_CHANGE"}:

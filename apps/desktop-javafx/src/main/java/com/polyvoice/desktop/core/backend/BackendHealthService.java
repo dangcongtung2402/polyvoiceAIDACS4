@@ -15,6 +15,7 @@ import java.time.Duration;
 public final class BackendHealthService extends Service<BackendHealthService.Health> {
     private static final String DEFAULT_BASE_URL = "http://127.0.0.1:8000";
     private final HttpClient client = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(Duration.ofSeconds(3))
             .build();
     private final ObjectMapper json = new ObjectMapper();
@@ -27,15 +28,8 @@ public final class BackendHealthService extends Service<BackendHealthService.Hea
         return configured == null || configured.isBlank() ? DEFAULT_BASE_URL : configured;
     }
 
-    public void check(String address) {
-        URI base = URI.create(address.strip());
-        String scheme = base.getScheme();
-        if ((!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))
-                || base.getHost() == null || base.getUserInfo() != null
-                || base.getQuery() != null || base.getFragment() != null) {
-            throw new IllegalArgumentException("Nhập địa chỉ backend HTTP hoặc HTTPS hợp lệ.");
-        }
-        endpoint = URI.create(base.toASCIIString().replaceFirst("/+$", "") + "/api/health");
+    public void check(URI base) {
+        endpoint = BackendAddress.route(base, "/api/health");
         restart();
     }
 

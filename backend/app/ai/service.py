@@ -170,5 +170,7 @@ class AIService:
             Evidence(item, by_id[item].start_time, by_id[item].end_time, by_id[item].text)
             for item in dict.fromkeys(segment_ids)
         ]
+        if not evidence:
+            return AnswerResult("Tôi không tìm thấy bằng chứng trong nội dung video để trả lời câu hỏi này.", [])
         return AnswerResult(answer.strip(), evidence)
 

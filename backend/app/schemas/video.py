@@ -113,6 +113,7 @@ class SubtitleTrackResponse(BaseModel):
     language_code: str
     is_original: bool
     url: str
+    srt_url: str = ""
 
 
 class VideoResultResponse(BaseModel):

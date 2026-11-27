@@ -1,0 +1,24 @@
+name: polyvoice-studio
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:stable
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      GENERIC_TIMEZONE: Asia/Bangkok
+      TZ: Asia/Bangkok
+      POLYVOICE_BACKEND_INTERNAL_URL: http://host.docker.internal:8000
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_SECURE_COOKIE: "false"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "48"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - polyvoice_studio_n8n:/home/node/.n8n
+      - ./n8n:/import:ro
+    restart: unless-stopped
+volumes:
+  polyvoice_studio_n8n:

@@ -1,10 +1,14 @@
 package com.polyvoice.desktop.features.dashboard.view;
 
-import com.polyvoice.desktop.features.dashboard.model.DemoVideo;
 import com.polyvoice.desktop.features.dashboard.viewmodel.DashboardViewModel;
 import com.polyvoice.desktop.features.dashboard.viewmodel.DashboardViewModel.ConnectionState;
 import com.polyvoice.desktop.features.dashboard.viewmodel.DashboardViewModel.Page;
+import com.polyvoice.desktop.features.video.service.VideoApiClient.Output;
+import com.polyvoice.desktop.features.video.view.VideoWorkflowView;
+import com.polyvoice.desktop.features.video.viewmodel.VideoViewModel;
 import com.polyvoice.desktop.shared.ui.Lucide;
+import com.polyvoice.desktop.features.rooms.WatchRoomView;
+import com.polyvoice.desktop.core.backend.SystemStatusBar;
 import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
@@ -25,9 +29,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.stage.FileChooser;
-
-import java.io.File;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +49,10 @@ public final class DashboardController {
     @FXML private Button newVideoButton;
     @FXML private Button watchRoomButton;
     @FXML private Button healthButton;
+    @FXML private HBox componentStates;
+    @FXML private Button accountButton;
+    @FXML private Label accountName;
+    @FXML private Label accountCaption;
     @FXML private VBox mainNav;
     @FXML private VBox toolsNav;
     @FXML private HBox promoHeading;
@@ -60,6 +65,7 @@ public final class DashboardController {
     @FXML private HBox storageHeading;
     @FXML private VBox quickActions;
     @FXML private VBox recentVideos;
+    @FXML private Label sourceStorageValue;
     @FXML private ScrollPane workspaceScroll;
     @FXML private HBox dashboard;
     @FXML private VBox detailPage;
@@ -67,14 +73,23 @@ public final class DashboardController {
     @FXML private VBox pageContent;
 
     private final DashboardViewModel viewModel;
+    private final VideoViewModel videoViewModel;
+    private final VideoWorkflowView videoWorkflow;
+    private final WatchRoomView watchRoom;
     private final Map<Page, Button> navigation = new EnumMap<>(Page.class);
+    private final java.util.List<Label> statisticValues = new java.util.ArrayList<>();
+    private AccountDialog accountDialog;
 
-    public DashboardController(DashboardViewModel viewModel) {
+    public DashboardController(DashboardViewModel viewModel, VideoViewModel videoViewModel) {
         this.viewModel = viewModel;
+        this.videoViewModel = videoViewModel;
+        this.videoWorkflow = new VideoWorkflowView(videoViewModel, this::showVideoResult, this::showLibrary);
+        this.watchRoom = new WatchRoomView(videoViewModel);
     }
 
     @FXML
     private void initialize() {
+        componentStates.getChildren().add(new SystemStatusBar(viewModel.backendAddressProperty()));
         brandMark.getChildren().add(Lucide.icon("mic", 24));
         searchIcon.getChildren().add(Lucide.icon("search", 17));
         iconButton(notificationsButton, "bell", "Thông báo", 18);
@@ -99,10 +114,10 @@ public final class DashboardController {
         insertIcon(recentHeading, "clock", 17);
         insertIcon(storageHeading, "database", 16);
 
-        addStat("clapperboard", "12", "Video đã tạo");
-        addStat("users", "3", "Phòng đang hoạt động");
-        addStat("languages", "5", "Ngôn ngữ đã sử dụng");
-        addStat("cloud-upload", "2.4 GB", "Dung lượng đã dùng");
+        addStat("clapperboard", "—", "Video của bạn");
+        addStat("users", "—", "Phòng bạn đang mở");
+        addStat("languages", "—", "Ngôn ngữ đã sử dụng");
+        addStat("cloud-upload", "—", "Dung lượng video nguồn");
         addFeature("mic", "Tạo video đa ngôn ngữ", "Tải video, chọn các ngôn ngữ và giọng đọc.", Page.CREATE);
         addFeature("languages", "Dịch & lồng tiếng AI", "Dịch lời thoại và tổng hợp giọng đọc tự nhiên.", Page.TRANSLATION);
         addFeature("captions", "Phụ đề thông minh", "Tạo phụ đề theo lời thoại và mốc thời gian.", Page.SUBTITLES);
@@ -112,12 +127,41 @@ public final class DashboardController {
                 quickAction("cloud-upload", "Tải video lên", "MP4, MOV, AVI, MKV…", this::chooseVideo),
                 quickAction("mic", "Tạo giọng nói AI", "Chọn giọng và ngôn ngữ", () -> navigate(Page.VOICE)),
                 quickAction("link-2", "Nhập URL video", "Tạo video từ liên kết YouTube", this::showUrlForm));
-        viewModel.recentVideos().forEach(video -> recentVideos.getChildren().add(videoRow(video)));
+        videoViewModel.nameProperty().addListener((observable, previous, current) -> {
+            refreshStatistics();
+            if (current.isEmpty() && detailPage.isVisible() && videoWorkflow.showingResult()
+                    && pageContent.getChildren().contains(videoWorkflow)) {
+                showLibrary();
+            }
+        });
         viewModel.selectedPageProperty().addListener((observable, previous, current) -> selectNavigation(current));
         var connection = viewModel.connectionProperty();
         healthButton.textProperty().bind(Bindings.createStringBinding(() -> connection.get().title(), connection));
         connection.addListener((observable, previous, current) -> renderConnection(current.state()));
+        var signedOut = videoViewModel.nameProperty().isEmpty();
+        accountName.textProperty().bind(Bindings.when(signedOut)
+                .then("Đăng nhập").otherwise(videoViewModel.nameProperty()));
+        accountCaption.textProperty().bind(Bindings.when(signedOut)
+                .then("Đăng ký tài khoản").otherwise("Tài khoản"));
+        accountButton.accessibleTextProperty().bind(Bindings.when(signedOut)
+                .then("Đăng nhập hoặc đăng ký").otherwise(videoViewModel.nameProperty().concat(" · Tài khoản")));
+        videoViewModel.resultsProperty().addListener((observable, previous, results) -> {
+            var job = videoViewModel.jobProperty().get();
+            if (results != null && job != null && "completed".equals(job.status())
+                    && detailPage.isVisible() && pageContent.getChildren().contains(videoWorkflow)
+                    && !videoWorkflow.showingResult()) {
+                showVideoResult(null);
+            }
+        });
         showDashboard();
+    }
+
+    @FXML
+    private void showAccount() {
+        if (accountDialog == null) {
+            accountDialog = new AccountDialog(accountButton.getScene(), videoViewModel);
+        }
+        accountDialog.show();
     }
 
     public void attach(Scene scene) {
@@ -150,15 +194,17 @@ public final class DashboardController {
             case LIBRARY -> showLibrary();
             case ROOMS -> showRooms();
             case SETTINGS -> showSettings();
-            case TRANSLATION -> showTool(page, "Chọn ngôn ngữ và giọng đọc trong quy trình tạo video.");
-            case VOICE -> showTool(page, "Danh mục giọng và nghe thử sẽ có khi tích hợp API giọng nói.");
-            case SUBTITLES -> showTool(page, "Phụ đề sẽ xuất hiện cùng kết quả sau khi tích hợp pipeline xử lý.");
-            case PROCESSING -> showTool(page, "Bản này đã kết nối kiểm tra sức khỏe backend. Theo dõi tác vụ sẽ được tích hợp ở bước tiếp theo.");
+            case TRANSLATION -> showCreateVideo();
+            case VOICE -> showTool(page, "Backend tự chọn giọng cho ngôn ngữ đích khi dịch video.");
+            case SUBTITLES -> showCreateVideo();
+            case PROCESSING -> showLibrary();
         }
     }
 
     @FXML
     private void showDashboard() {
+        refreshStatistics();
+        stopPlayback();
         viewModel.selectPage(Page.DASHBOARD);
         detailPage.setVisible(false);
         detailPage.setManaged(false);
@@ -168,6 +214,9 @@ public final class DashboardController {
     }
 
     private void showPage(Page selected, String title, Node... content) {
+        if (content.length != 1 || content[0] != videoWorkflow) {
+            stopPlayback();
+        }
         viewModel.selectPage(selected);
         pageTitle.setText(title);
         pageContent.getChildren().setAll(content);
@@ -184,64 +233,54 @@ public final class DashboardController {
 
     @FXML
     private void showCreateVideo() {
-        Label file = label("", "page-description");
-        file.textProperty().bind(viewModel.videoSelectionProperty());
-        Label url = label("", "page-description");
-        url.textProperty().bind(viewModel.urlSelectionProperty());
-        HBox actions = new HBox(10,
-                button("Chọn tệp video", "primary-button", this::chooseVideo),
-                button("Nhập URL video", "paper-button", this::showUrlForm));
-        showPage(Page.CREATE, Page.CREATE.title(), actions, file, url,
-                label("Tải lên và gửi tác vụ vào pipeline sẽ được tích hợp ở bước tiếp theo.", "page-note"));
+        videoWorkflow.showCreate(false);
+        showPage(Page.CREATE, Page.CREATE.title(), videoWorkflow);
     }
 
     private void chooseVideo() {
-        FileChooser chooser = new FileChooser();
-        chooser.setTitle("Chọn tệp video");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Tệp video", "*.mp4", "*.mov", "*.mkv", "*.avi", "*.webm"));
-        File file = chooser.showOpenDialog(searchField.getScene().getWindow());
-        if (file != null) {
-            viewModel.selectVideo(file);
-            showCreateVideo();
-        }
+        showCreateVideo();
+        videoWorkflow.chooseFile(searchField.getScene().getWindow());
     }
 
     private void showUrlForm() {
-        TextField input = new TextField();
-        input.setPromptText("https://www.youtube.com/watch?v=…");
-        input.setAccessibleText("URL video YouTube");
-        input.setMaxWidth(520);
-        Label validation = label("", "page-note");
-        Button accept = button("Dùng liên kết", "primary-button", () -> {
-            if (!viewModel.selectUrl(input.getText())) {
-                validation.setText("Nhập liên kết video YouTube hợp lệ.");
-                return;
-            }
-            showCreateVideo();
-        });
-        input.setOnAction(event -> accept.fire());
-        showPage(Page.CREATE, "Nhập URL video", label("Liên kết video YouTube", "page-description"),
-                input, accept, validation);
-        input.requestFocus();
+        showCreateVideo();
+        videoWorkflow.showCreate(true);
     }
 
     @FXML private void search() { showLibrary(searchField.getText().strip()); }
     @FXML private void showLibrary() { showLibrary(""); }
 
     private void showLibrary(String query) {
-        VBox results = new VBox(7);
-        results.setMaxWidth(510);
-        viewModel.searchVideos(query).stream().map(this::videoRow).forEach(results.getChildren()::add);
-        if (results.getChildren().isEmpty()) {
-            results.getChildren().add(label("Không tìm thấy video mẫu phù hợp.", "page-description"));
+        videoWorkflow.showLibrary(query);
+        showPage(Page.LIBRARY, Page.LIBRARY.title(), videoWorkflow);
+    }
+
+    private void showVideoResult(Output requested) {
+        var job = videoViewModel.jobProperty().get();
+        var results = videoViewModel.resultsProperty().get();
+        if (job == null || results == null) {
+            return;
         }
-        showPage(Page.LIBRARY, Page.LIBRARY.title(), label("Video minh họa", "page-note"), results);
+        var videos = results.outputs().stream().filter(output -> !List.of(".vtt", ".srt").contains(output.extension())).toList();
+        if (videos.isEmpty()) {
+            return;
+        }
+        Output selected = requested == null
+                ? videos.stream().filter(output -> !output.original()).findFirst().orElse(videos.get(0))
+                : requested;
+        boolean autoplay = requested != null || videoWorkflow.consumeWatchRequest(job.id());
+        showPage(Page.LIBRARY, "Kết quả video", videoWorkflow);
+        videoWorkflow.showResult(selected, autoplay);
+    }
+
+    public void stopPlayback() {
+        videoWorkflow.stopPlayback();
+        watchRoom.close();
     }
 
     @FXML
     private void showRooms() {
-        showPage(Page.ROOMS, "Watch Room", label("Tạo phòng, mời bạn bằng mã phòng và xem video cùng nhau.", "page-description"),
-                label("Kết nối phòng và đồng bộ phát sẽ được tích hợp ở bước tiếp theo.", "page-note"));
+        showPage(Page.ROOMS, "Phòng Xem Chung", watchRoom);
     }
 
     private void showTool(Page page, String description) {
@@ -270,7 +309,8 @@ public final class DashboardController {
 
     @FXML
     private void showHelp() {
-        showPage(null, "Trợ giúp", label("Nhấn Ctrl + K để tìm nhanh trong thư viện mẫu.", "page-description"),
+        showPage(null, "Trợ giúp", label("Nhấn Ctrl + K để tìm nhanh trong thư viện video của bạn.", "page-description"),
+                label("PolyVoice AI · Đặng Công Tùng – 24IT300 & Nguyễn Phú Anh – 24IT006 · Trường CNTT&TT Việt – Hàn (VKU).", "page-description"),
                 button("Kiểm tra kết nối Python", "paper-button", this::showSettings));
     }
 
@@ -288,7 +328,9 @@ public final class DashboardController {
     }
 
     private void addStat(String icon, String value, String caption) {
-        VBox copy = new VBox(2, label(value, "stat-value"), label(caption, "stat-caption"));
+        Label number = label(value, "stat-value");
+        statisticValues.add(number);
+        VBox copy = new VBox(2, number, label(caption, "stat-caption"));
         HBox stat = new HBox(9, Lucide.icon(icon, 20), copy);
         stat.setAlignment(Pos.CENTER_LEFT);
         stat.getStyleClass().addAll("parchment", "stat");
@@ -331,23 +373,29 @@ public final class DashboardController {
         return graphicButton(item, "quick-action", title, action);
     }
 
-    private Button videoRow(DemoVideo video) {
-        Label duration = label(video.duration(), "video-duration");
-        StackPane thumbnail = new StackPane(duration);
-        thumbnail.getStyleClass().addAll("video-thumbnail", video.style());
-        StackPane.setAlignment(duration, Pos.BOTTOM_RIGHT);
-        Label title = label(video.title(), "video-title");
-        title.setWrapText(false);
-        VBox copy = new VBox(2, title, label(video.languages() + "  ·  " + video.age(), "action-caption"));
-        copy.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(copy, Priority.ALWAYS);
-        HBox row = new HBox(9, thumbnail, copy);
-        row.setAlignment(Pos.CENTER_LEFT);
-        Button button = graphicButton(row, "video-row", video.title(), () -> showPage(Page.LIBRARY, video.title(),
-                label(video.languages() + "  ·  " + video.duration(), "page-description"),
-                label("Đây là video minh họa trong thư viện mẫu.", "page-note")));
-        button.setTooltip(new Tooltip(video.title()));
-        return button;
+    private void refreshStatistics() {
+        if (videoViewModel.account() == null) {
+            statisticValues.forEach(value -> value.setText("—"));
+            sourceStorageValue.setText("Đăng nhập để xem dữ liệu của bạn");
+            recentVideos.getChildren().setAll(label("Chưa đăng nhập", "page-note"));
+            return;
+        }
+        var server = videoViewModel.api(); var account = videoViewModel.account();
+        videoViewModel.fetch(() -> server.get(account, "/users/me/statistics"), data -> {
+            statisticValues.get(0).setText(data.path("video_count").asText("0"));
+            statisticValues.get(1).setText(data.path("active_rooms").asText("0"));
+            statisticValues.get(2).setText(data.path("language_count").asText("0"));
+            String storage = String.format(java.util.Locale.ROOT, "%.1f MB", data.path("source_bytes").asDouble() / 1048576);
+            statisticValues.get(3).setText(storage); sourceStorageValue.setText("Video nguồn đã tải: " + storage);
+            recentVideos.getChildren().clear();
+            for (var item : data.path("recent_videos")) {
+                String title = item.path("title").asText();
+                Button row = button(title, "video-row", () -> showLibrary(title));
+                row.setWrapText(true); row.setMaxWidth(Double.MAX_VALUE);
+                recentVideos.getChildren().add(row);
+            }
+            if (recentVideos.getChildren().isEmpty()) recentVideos.getChildren().add(label("Chưa có video", "page-note"));
+        });
     }
 
     private static void insertIcon(HBox row, String icon, int size) {

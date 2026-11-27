@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+import os
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -14,7 +15,14 @@ class Settings(BaseSettings):
 
     API_V1_PREFIX: str = "/api/v1"
 
-    DATABASE_URL: str = "postgresql+psycopg://polyvoice_user@localhost:5432/polyvoice"
+    DATABASE_URL: str = f"sqlite:///{BACKEND_DIR / 'polyvoice.db'}"
+    DEMO_ACCOUNTS_ENABLED: bool = False
+    N8N_ENABLED: bool = False
+    N8N_BASE_URL: str = "http://127.0.0.1:5678"
+    N8N_TIMEOUT_SECONDS: float = Field(default=3600, ge=30, le=14400)
+    WATCH_ROOM_PORT: int = Field(default=8765, ge=1, le=65535)
+    LAN_DISCOVERY_PORT: int = Field(default=41234, ge=1, le=65535)
+    WATCH_ROOM_SHARED_CONTROLS: bool = True
 
     SECRET_KEY: str = "development-only-change-me"
     ACCESS_TOKEN_EXPIRE_SECONDS: int = Field(default=604800, ge=300, le=2592000)
@@ -79,7 +87,7 @@ class Settings(BaseSettings):
     AZURE_TRANSLATOR_READ_TIMEOUT_SECONDS: float = Field(default=20.0, ge=0.1, le=120.0)
 
     model_config = SettingsConfigDict(
-        env_file=BACKEND_DIR / ".env",
+        env_file=os.environ.get("POLYVOICE_ENV_FILE", BACKEND_DIR / ".env"),
         env_file_encoding="utf-8",
         case_sensitive=True,
         extra="ignore",
@@ -144,8 +152,10 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_production_security(self):
         if self.APP_ENV.lower() == "production":
+            if self.DEMO_ACCOUNTS_ENABLED:
+                raise ValueError("Demo accounts cannot be enabled in production")
             if (
-                self.SECRET_KEY == "development-only-change-me"
+                self.SECRET_KEY in {"development-only-change-me", "local-studio-development-change-before-sharing"}
                 or self.SECRET_KEY.startswith(("replace-", "change-me"))
                 or len(self.SECRET_KEY) < 32
             ):
@@ -153,6 +163,11 @@ class Settings(BaseSettings):
             if "*" in self.cors_origins_list:
                 raise ValueError("Production CORS_ORIGINS cannot contain a wildcard")
         return self
+
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def default_database(cls, value):
+        return value or f"sqlite:///{BACKEND_DIR / 'polyvoice.db'}"
 
 
 @lru_cache

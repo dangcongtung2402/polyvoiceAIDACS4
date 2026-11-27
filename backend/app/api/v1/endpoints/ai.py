@@ -47,6 +47,7 @@ def _summary_response(item: AISummary) -> AISummaryResponse:
         summary=item.summary,
         topics=item.topics,
         keywords=item.keywords,
+        method="extractive_transcript" if item.model == "extractive_transcript" else "llm",
         created_at=item.created_at,
         updated_at=item.updated_at,
     )
@@ -115,6 +116,7 @@ async def generate_summary(
         item = AISummary(video_id=video.id, summary=result.summary)
         db.add(item)
     item.summary = result.summary
+    item.model = settings.LLM_MODEL
     item.topics = result.topics
     item.keywords = result.keywords
     db.commit()

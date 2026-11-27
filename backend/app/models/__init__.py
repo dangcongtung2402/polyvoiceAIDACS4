@@ -1,4 +1,5 @@
 from app.models.transcript import TranscriptSegmentModel
+from app.models.pipeline_checkpoint import PipelineCheckpoint
 from app.models.translation import TranslatedSegment
 from app.models.video import Video
 from app.models.video_target_language import VideoTargetLanguage

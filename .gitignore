@@ -2,6 +2,10 @@
 .env
 .env.docker
 backend/.env
+backend/.env.studio
+backend/*.db
+backend/*.db-shm
+backend/*.db-wal
 
 # Python
 __pycache__/

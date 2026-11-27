@@ -1,6 +1,8 @@
 # PolyVoice AI
 
-PolyVoice AI dùng **JavaFX 17 trên JDK 17** cho ứng dụng Windows và **Python FastAPI + PostgreSQL** cho backend hiện có. Bản desktop hiện có Dashboard và kiểm tra kết nối. [Chạy bản desktop bằng Maven Wrapper hoặc IntelliJ IDEA](apps/desktop-javafx/README.md)
+Bản **Desktop Studio + n8n + SQLite + Watch Room LAN**: xem [hướng dẫn cài đặt và demo đầy đủ](docs/STUDIO_SETUP.md). Launcher `scripts/start-studio.ps1` chạy REST 8000, WS 8765 và UDP 41234; workflow 7 node nằm ở `n8n/polyvoice_n8n_workflow.json`. Cấu hình Studio tách riêng, giữ nguyên cấu hình PostgreSQL/pipeline trực tiếp bên dưới.
+
+PolyVoice AI dùng **JavaFX 17 trên JDK 17** cho ứng dụng Windows và **Python FastAPI + PostgreSQL** cho backend. Bản desktop hỗ trợ đăng nhập, gửi video hoặc link YouTube vào pipeline dịch, xem tiến trình và lưu kết quả. [Chạy bản desktop bằng Maven Wrapper hoặc IntelliJ IDEA](apps/desktop-javafx/README.md)
 
 ## Chức năng backend
 

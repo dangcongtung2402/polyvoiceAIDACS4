@@ -35,11 +35,17 @@
             <HBox styleClass="account-bar" alignment="CENTER_LEFT" spacing="9">
                 <Button fx:id="notificationsButton" styleClass="icon-button" onAction="#showNotifications"/>
                 <Button fx:id="helpButton" styleClass="icon-button" onAction="#showHelp"/>
-                <Label text="P" styleClass="account-avatar"/>
-                <VBox spacing="2">
-                    <Label text="PolyVoice Studio" styleClass="account-name"/>
-                    <Label text="Chế độ demo" styleClass="account-plan"/>
-                </VBox>
+                <Button fx:id="accountButton" styleClass="account-button" onAction="#showAccount">
+                    <graphic>
+                        <HBox alignment="CENTER_LEFT" spacing="9">
+                            <Label text="P" styleClass="account-avatar"/>
+                            <VBox spacing="2">
+                                <Label fx:id="accountName" text="Đăng nhập" styleClass="account-name" maxWidth="155"/>
+                                <Label fx:id="accountCaption" text="Đăng ký tài khoản" styleClass="account-plan"/>
+                            </VBox>
+                        </HBox>
+                    </graphic>
+                </Button>
             </HBox>
         </HBox>
     </top>
@@ -89,7 +95,7 @@
                                 <HBox fx:id="featuresHeading" alignment="CENTER_LEFT" spacing="8">
                                     <Label text="Tính năng nổi bật" styleClass="section-title"/>
                                     <Region HBox.hgrow="ALWAYS"/>
-                                    <Label text="Dữ liệu minh họa" styleClass="demo-label"/>
+                                    <Label text="STUDIO" styleClass="demo-label"/>
                                 </HBox>
                                 <HBox fx:id="features" spacing="10"/>
                             </VBox>
@@ -113,11 +119,9 @@
                                         <Label text="Dung lượng lưu trữ" styleClass="panel-heading"/>
                                     </HBox>
                                     <HBox alignment="CENTER_LEFT" spacing="8">
-                                        <Label text="2.4 GB / 10 GB" styleClass="storage-value"/>
+                                        <Label fx:id="sourceStorageValue" text="Chưa đăng nhập" styleClass="storage-value"/>
                                         <Region HBox.hgrow="ALWAYS"/>
-                                        <Label text="24%" styleClass="storage-value"/>
                                     </HBox>
-                                    <ProgressBar progress="0.24" maxWidth="Infinity" accessibleText="Dung lượng minh họa 24 phần trăm"/>
                                 </VBox>
                             </VBox>
                         </HBox>
@@ -137,6 +141,7 @@
     <bottom>
         <HBox styleClass="statusbar" alignment="CENTER_LEFT" spacing="8">
             <Label text="DESKTOP  •  v0.1.0" styleClass="status-caption"/>
+            <HBox fx:id="componentStates" spacing="10"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Button fx:id="healthButton" text="Đang kiểm tra backend…" onAction="#showSettings" styleClass="health-button"/>
         </HBox>

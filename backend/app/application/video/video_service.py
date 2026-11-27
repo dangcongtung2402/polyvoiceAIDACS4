@@ -433,6 +433,7 @@ class VideoService:
                     language_code=track.language_code,
                     is_original=track.is_original,
                     url=media_url(track.vtt_path) or "",
+                    srt_url=media_url(track.srt_path) or "",
                 )
                 for track in video.subtitle_tracks
                 if track.status == "ready"

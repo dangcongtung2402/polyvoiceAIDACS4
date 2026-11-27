@@ -205,6 +205,22 @@ class FFmpegService:
             ),
         )
 
+    async def prepare_playback_video(self, source_path: Path, output_path: Path) -> Path:
+        """JavaFX 17 needs an MP4 container with a compatible H.264/AAC stream."""
+        metadata = await self.probe(source_path)
+        streams = metadata.get("streams", [])
+        video = next((s for s in streams if s.get("codec_type") == "video"), {})
+        audio = next((s for s in streams if s.get("codec_type") == "audio"), {})
+        compatible_video = video.get("codec_name") == "h264" and video.get("pix_fmt") == "yuv420p"
+        if source_path.suffix.lower() == ".mp4" and compatible_video and audio.get("codec_name") == "aac":
+            return source_path
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        video_options = ["-c:v", "copy"] if compatible_video else ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p"]
+        await self._run(self._ffmpeg, "-y", "-i", str(source_path), "-map", "0:v:0", "-map", "0:a:0?",
+                        *video_options, "-c:a", "aac", "-movflags", "+faststart", str(output_path))
+        await self.validate_media_file(output_path, require_video=True, require_audio=True)
+        return output_path
+
     async def extract_wav(self, video_path: Path, output_path: Path) -> Path:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         await self._run(
@@ -230,6 +246,7 @@ class FFmpegService:
         target_duration: float,
         *,
         actual_duration: float | None = None,
+        strict_timing: bool = False,
     ) -> Path:
         if target_duration <= 0:
             raise ValueError("Target segment duration must be greater than zero")
@@ -244,7 +261,15 @@ class FFmpegService:
             )
         else:
             ratio = actual_duration / target_duration
-            if ratio <= 1.2:
+            if strict_timing:
+                filters = []
+                while ratio > 2:
+                    filters.append("atempo=2.0")
+                    ratio /= 2
+                filters.append(f"atempo={ratio:.7f}")
+                filters.extend([f"apad=pad_dur={target_duration:.3f}", f"atrim=duration={target_duration:.3f}"])
+                audio_filter = ",".join(filters)
+            elif ratio <= 1.2:
                 audio_filter = (
                     f"atempo={ratio:.5f},"
                     f"atrim=duration={target_duration:.3f}"

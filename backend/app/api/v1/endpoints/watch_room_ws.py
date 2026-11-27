@@ -181,6 +181,7 @@ async def watch_room_socket(
                             room_id=room_id,
                             actor_id=user_id,
                             action=event_type,
+                            allow_member_controls=settings.WATCH_ROOM_SHARED_CONTROLS,
                             position=float(event["payload"].get("position", 0)),
                         )
                     await room_connections.broadcast(

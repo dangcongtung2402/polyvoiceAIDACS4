@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,12 +17,39 @@ from app.core.exceptions import (
 from app.db.session import engine
 
 
+@asynccontextmanager
+async def lifespan(_app):
+    from app.db.base import Base
+    from app.db.session import SessionLocal
+    from app.models import User, Video
+    from app.core.security import hash_password
+    from sqlalchemy import select
+    if engine.dialect.name == "sqlite":
+        Base.metadata.create_all(engine)
+    if settings.DEMO_ACCOUNTS_ENABLED:
+        with SessionLocal() as db:
+            for email, name in [("anhnp.24it@vku.udn.vn", "Nguyễn Phú Anh · 24IT006"),
+                                ("tungdc.24it@vku.udn.vn", "Đặng Công Tùng · 24IT300")]:
+                if db.scalar(select(User).where(User.email == email)) is None:
+                    db.add(User(email=email, display_name=name, password_hash=hash_password("123456")))
+            db.commit()
+    # A process restart cannot leave an in-memory background job running.
+    with SessionLocal() as db:
+        from app.repositories import ProcessingRepository
+        for video in db.scalars(select(Video).where(Video.status.in_(["queued", "processing"]))):
+            ProcessingRepository(db).update_video(video, status="failed", current_step="Tác vụ bị gián đoạn",
+                error_message="Backend đã khởi động lại. Bấm Retry / Resume để dùng checkpoint đã lưu.")
+        db.commit()
+    yield
+
+
 logger = logging.getLogger(__name__)
 
 
 app = FastAPI(
     title=settings.APP_NAME,
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -105,12 +133,14 @@ def health_check():
         if database_status == "connected" and all(media_health.values())
         else "degraded"
     )
+    from app.services.studio_health import studio_health
     return {
         "status": status_value,
         "app": settings.APP_NAME,
         "fastapi": {"status": "running"},
         "database": {
             "status": database_status,
+            "engine": engine.dialect.name,
             **({"message": database_error} if database_error else {}),
         },
         "ffmpeg": {
@@ -119,6 +149,7 @@ def health_check():
         "ffprobe": {
             "status": "available" if media_health["ffprobe"] else "missing"
         },
+        **studio_health(),
     }
 
 
@@ -126,11 +157,10 @@ def health_check():
 def database_health_check():
     try:
         with engine.connect() as connection:
-            result = connection.execute(
-                text("SELECT current_database(), current_user")
-            )
-
-            row = result.fetchone()
+            if engine.dialect.name == "sqlite":
+                connection.execute(text("SELECT 1"))
+                return {"status": "ok", "database": "SQLite", "user": "local"}
+            row = connection.execute(text("SELECT current_database(), current_user")).fetchone()
 
         return {
             "status": "ok",

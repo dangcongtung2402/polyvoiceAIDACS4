@@ -16,6 +16,7 @@ class SynchronizationService:
         output_path: Path,
         max_concurrency: int = 4,
         batch_size: int = 32,
+        strict_timing: bool = False,
     ) -> Path:
         if not segments:
             raise ValueError("At least one TTS segment is required")
@@ -28,11 +29,13 @@ class SynchronizationService:
             target_duration = segment.end_time - segment.start_time
             normalized_path = work_directory / f"synced_segment_{index:03d}.wav"
             async with limit:
+                options = {"strict_timing": True} if strict_timing else {}
                 await self._ffmpeg.normalize_segment_duration(
                     segment.audio_path,
                     normalized_path,
                     target_duration,
                     actual_duration=segment.actual_duration,
+                    **options,
                 )
             return index, normalized_path, segment.start_time
 

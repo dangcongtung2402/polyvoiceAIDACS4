@@ -12,6 +12,12 @@ from app.core.security import (
 
 
 class SecurityConfigurationTests(unittest.TestCase):
+    def test_production_rejects_studio_demo_accounts_and_example_secret(self):
+        for overrides in ({"DEMO_ACCOUNTS_ENABLED": True, "SECRET_KEY": "a-production-secret-with-at-least-32-characters"},
+                          {"SECRET_KEY": "local-studio-development-change-before-sharing"}):
+            with self.subTest(overrides=overrides), self.assertRaises(ValidationError):
+                Settings(_env_file=None, APP_ENV="production", **overrides)
+
     def test_production_rejects_default_secret_and_wildcard_cors(self):
         with self.assertRaises(ValidationError):
             Settings(

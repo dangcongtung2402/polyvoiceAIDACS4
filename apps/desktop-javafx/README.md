@@ -1,5 +1,7 @@
 # PolyVoice AI Desktop
 
+**Dark Studio:** đã nối phụ đề WebVTT, transcript/tóm tắt có nút tua, Q&A có dẫn chứng, xuất SRT/VTT/TXT/MP4, Retry / Resume, đăng nhập demo và Phòng Xem Chung. Xem [hướng dẫn Studio](../../docs/STUDIO_SETUP.md) để chạy backend + n8n + SQLite và các cổng LAN 8765/41234. Dashboard đọc thống kê và video gần đây theo tài khoản đã đăng nhập.
+
 ## Chạy trên Windows
 
 Cần JDK 17. Maven Wrapper tải Maven và thư viện khi chạy lần đầu. Từ thư mục gốc của repository, chạy:
@@ -9,7 +11,18 @@ cd apps/desktop-javafx
 .\mvnw.cmd javafx:run
 ```
 
-Dashboard chạy được ngay ở chế độ demo. Nhấn **Ctrl+K** để tìm video mẫu, hoặc mở **Tạo nhanh** để chọn một tệp video hoặc nhập liên kết YouTube. Bản desktop ở mốc này kết nối health check. Đăng nhập, gửi tác vụ AI vào pipeline và đồng bộ Watch Room thuộc mốc tích hợp tiếp theo.
+Dashboard mở ngay khi chạy ứng dụng. Đăng nhập để xem thống kê thật, tạo và tìm video trong thư viện của bạn. Dung lượng hiển thị là tổng kích thước video nguồn, không phải quota lưu trữ.
+
+### Dịch và lồng tiếng video
+
+1. Vào **Tạo video** và đăng nhập bằng tài khoản PolyVoice. Có thể tạo tài khoản mới trên cùng màn hình.
+2. Dán link YouTube rồi bấm **Kiểm tra link** để lấy tiêu đề, hoặc chọn tệp MP4, MOV, MKV hoặc AVI.
+3. Giữ **Tự phát hiện** cho ngôn ngữ gốc nếu chưa biết, chọn **Dịch sang** và đánh dấu quyền sử dụng nếu dùng link. Backend tự chọn giọng mặc định cho ngôn ngữ đích.
+4. Bấm **Bắt đầu dịch** và theo dõi tiến trình. Khi hoàn tất, ứng dụng mở trang **Kết quả video**. Bấm **Phát**, hoặc chọn **Xem video gốc** và **Xem video lồng tiếng** để đổi bản phát. Các nút **Lưu** dùng để tải video và phụ đề.
+
+Mở **Thư viện video** để xem các video đã tạo bằng tài khoản của bạn. Bấm **Xem video** trên thẻ đã hoàn tất để phát ngay trong trang kết quả.
+
+Link cần trỏ đến video YouTube mà backend có thể truy cập. Nếu video đã tạo và bước gửi tác vụ trả lỗi, dùng nút **Gửi tác vụ dịch** hoặc **Thử lại** trong phần tiến trình để tiếp tục trên dự án đó.
 
 ### IntelliJ IDEA
 

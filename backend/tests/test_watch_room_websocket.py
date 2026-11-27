@@ -2,6 +2,7 @@ import asyncio
 import tempfile
 import unittest
 import uuid
+from unittest.mock import patch
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -213,9 +214,15 @@ class WatchRoomWebSocketContractTests(unittest.TestCase):
                     "sentAt": 5,
                 }
             )
-            denied = member.receive_json()
-            self.assertEqual(denied["type"], "ERROR")
-            self.assertIn("host", denied["payload"]["message"].lower())
+            paused = member.receive_json()
+            self.assertEqual(paused["type"], "PAUSE")
+            self.assertFalse(paused["payload"]["playing"])
+            self.assertEqual(paused["payload"]["sequence"], 2)
+            with patch.object(settings, "WATCH_ROOM_SHARED_CONTROLS", False):
+                member.send_json({"type": "PLAY", "roomId": room["id"], "payload": {"position": 13}, "sentAt": 6})
+                denied = member.receive_json()
+                self.assertEqual(denied["type"], "ERROR")
+                self.assertIn("host", denied["payload"]["message"].lower())
 
     def test_explicit_host_leave_transfers_to_oldest_connected_member(self):
         room = self.create_room()

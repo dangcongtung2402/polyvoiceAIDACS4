@@ -14,8 +14,8 @@ flowchart TB
   S[Signed sync UDP :5002]
   DB[(PostgreSQL)]
   M[(Protected media storage)]
-  A -->|Health check| G
-  A -->|Health check on localhost| API
+  A -->|REST and media| G
+  A -->|REST and media on localhost| API
   G <-->|REST / WebSocket| API
   C -->|Network ticket| API
   API --> V
@@ -31,13 +31,13 @@ flowchart TB
   API --> M
 ```
 
-The desktop currently provides the Dashboard and backend health check. Video processing and Watch Room are available through the Python APIs. The direct WebSocket `/api/v1/ws/rooms/{room_id}` uses FastAPI's in-process connection registry. The room-code endpoint `/api/v1/rooms/ws/{code}` forwards to the TCP hub. PostgreSQL stores membership, chat and canonical playback state. Running more than one Watch Room replica requires shared event distribution and presence.
+The desktop uses the Python API for health, authentication, video creation, library search and processing status. It saves video and subtitle output from signed media URLs. The direct Watch Room WebSocket `/api/v1/ws/rooms/{room_id}` uses FastAPI's in-process connection registry. The room-code endpoint `/api/v1/rooms/ws/{code}` forwards to the TCP hub. PostgreSQL stores membership, chat and canonical playback state. Running more than one Watch Room replica requires shared event distribution and presence.
 
 ## Repository boundaries
 
 | Package or directory | Responsibility |
 |---|---|
-| `apps/desktop-javafx` | JavaFX feature views, ViewModels and models. Dashboard state, URL validation and library filtering are in `features/dashboard/viewmodel`. The FXML controller binds that state to controls. `core/backend` provides the asynchronous health client and `shared/ui` renders Lucide icons. |
+| `apps/desktop-javafx` | JavaFX feature views and ViewModels. The dashboard binds navigation and backend health state. `features/video` handles the signed-in creation flow, the library, job polling and result downloads. `core/backend` provides shared address handling and the asynchronous health client. `shared/ui` renders Lucide icons. |
 | `apps/lan-client` | Python CLI for framed TCP/TLS and signed UDP. |
 | `backend/app/api` | HTTP and WebSocket contracts, authenticated dependency wiring. |
 | `backend/app/application/video` | Ingestion, processing, results and dubbing orchestration. Existing use cases receive provider adapters through the API dependency wiring. Application code still uses the existing SQLAlchemy unit of work and response schemas. |
